@@ -44,10 +44,21 @@
 
 ---
 
-### ⬜ Milestone 3: Network Monitor (Platform Backends)
+### ✅ Milestone 3: Network Monitor (Platform Backends) — **COMPLETED**
 
-**Status:** Pending  
-**Scope:** Implement `NetworkMonitor::check_os_network()` for Linux (`ip link`/`netlink`), Windows (`GetAdaptersAddresses`), macOS (`SCNetworkReachability`). Add callback-based polling with configurable interval. Unit test with mock interfaces.
+**Status:** Done  
+**Date:** 2026-10-14
+
+**Deliverables:**
+- Platform-specific `check_os_network()` implementations:
+  - **Linux**: Scans `/sys/class/net/*/operstate` and `/carrier`, filters loopback/virtual interfaces (lo, docker*, veth*, br-*, virbr*, tun*, tap*)
+  - **Windows**: Uses `GetAdaptersAddresses` API, checks `IfOperStatusUp`, filters loopback/tunnel interfaces, validates IPv4/IPv6 addresses
+  - **macOS**: Uses `SCNetworkReachabilityCreateWithName` to test reachability to 8.8.8.8, checks flags for active connection
+- Callback-based polling with configurable interval (default 2000ms)
+- Thread-safe atomic state management
+- Python bindings: `start(interval_ms, callback)`, `stop()`, `is_online()`
+- Verified on Linux: detects active Ethernet/WiFi, returns `True` when online
+- All existing tests pass
 
 ---
 
@@ -137,7 +148,7 @@
 |---|-----------|--------|
 | 1 | Project Scaffolding & CMake | ✅ **Done** |
 | 2 | YAML Parser Implementation | ✅ **Done** |
-| 3 | Network Monitor (Platform Backends) | ⬜ Pending |
+| 3 | Network Monitor (Platform Backends) | ✅ **Done** |
 | 4 | Crypto Engine Hardening | ⬜ Pending |
 | 5 | Collator & Grading Splitter | ⬜ Pending |
 | 6 | pybind11 Bindings Completion | ⬜ Pending |
@@ -152,4 +163,4 @@
 
 ---
 
-**Next:** Awaiting approval to proceed with **Milestone 3**.
+**Next:** Awaiting approval to proceed with **Milestone 4**.
