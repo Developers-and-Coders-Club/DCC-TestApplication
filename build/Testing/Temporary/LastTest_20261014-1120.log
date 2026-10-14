@@ -1,24 +1,3 @@
-Start testing: Oct 14 16:50 IST
+Start testing: Oct 14 20:51 IST
 ----------------------------------------------------------
-1/1 Testing: parser_test
-1/1 Test: parser_test
-Command: "/home/titanx/Desktop/DCC_test_app/build/tests/test_parser"
-Directory: /home/titanx/Desktop/DCC_test_app/build/tests
-"parser_test" start time: Oct 14 16:50 IST
-Output:
-----------------------------------------------------------
-Parsed: Sample Test (1 sections)
-  Section: Section A (3 questions)
-    Qq1 [mcq]: What is 2+2?
-    Qq2 [fill_blank]: The capital of France is ___.
-    Qq3 [short_answer]: Explain photosynthesis briefly.
-SUCCESS: Parser works.
-<end of output>
-Test time =   0.00 sec
-----------------------------------------------------------
-Test Passed.
-"parser_test" end time: Oct 14 16:50 IST
-"parser_test" time elapsed: 00:00:00
-----------------------------------------------------------
-
-End testing: Oct 14 16:50 IST
+End testing: Oct 14 20:51 IST

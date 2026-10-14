@@ -21,48 +21,14 @@
 	TotalVirtualMemory="20479"
 	TotalPhysicalMemory="15604"
 	LogicalProcessorsPerPhysical="1"
-	ProcessorClockFrequency="2484.68"
+	ProcessorClockFrequency="809.03"
 	>
 	<Testing>
-		<StartDateTime>Oct 14 16:50 IST</StartDateTime>
-		<StartTestTime>1791976855</StartTestTime>
-		<TestList>
-			<Test>./tests/parser_test</Test>
-		</TestList>
-		<Test Status="passed">
-			<Name>parser_test</Name>
-			<Path>./tests</Path>
-			<FullName>./tests/parser_test</FullName>
-			<FullCommandLine>/home/titanx/Desktop/DCC_test_app/build/tests/test_parser</FullCommandLine>
-			<Results>
-				<NamedMeasurement type="numeric/double" name="Execution Time">
-					<Value>0.00378254</Value>
-				</NamedMeasurement>
-				<NamedMeasurement type="numeric/double" name="Processors">
-					<Value>1</Value>
-				</NamedMeasurement>
-				<NamedMeasurement type="text/string" name="Completion Status">
-					<Value>Completed</Value>
-				</NamedMeasurement>
-				<NamedMeasurement type="text/string" name="Command Line">
-					<Value>/home/titanx/Desktop/DCC_test_app/build/tests/test_parser</Value>
-				</NamedMeasurement>
-				<NamedMeasurement type="text/string" name="Environment">
-					<Value>#CTEST_RESOURCE_GROUP_COUNT=</Value>
-				</NamedMeasurement>
-				<Measurement>
-					<Value>Parsed: Sample Test (1 sections)
-  Section: Section A (3 questions)
-    Qq1 [mcq]: What is 2+2?
-    Qq2 [fill_blank]: The capital of France is ___.
-    Qq3 [short_answer]: Explain photosynthesis briefly.
-SUCCESS: Parser works.
-</Value>
-				</Measurement>
-			</Results>
-		</Test>
-		<EndDateTime>Oct 14 16:50 IST</EndDateTime>
-		<EndTestTime>1791976855</EndTestTime>
+		<StartDateTime>Oct 14 20:51 IST</StartDateTime>
+		<StartTestTime>1791991286</StartTestTime>
+		<TestList/>
+		<EndDateTime>Oct 14 20:51 IST</EndDateTime>
+		<EndTestTime>1791991286</EndTestTime>
 		<ElapsedMinutes>0</ElapsedMinutes>
 	</Testing>
 </Site>
