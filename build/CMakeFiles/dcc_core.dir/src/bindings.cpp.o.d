@@ -403,7 +403,41 @@ CMakeFiles/dcc_core.dir/src/bindings.cpp.o: \
  /usr/include/c++/13/bits/indirect_array.h /usr/include/c++/13/variant \
  /home/titanx/Desktop/DCC_test_app/extern/pybind11/include/pybind11/functional.h \
  /home/titanx/Desktop/DCC_test_app/src/parser.h \
- /home/titanx/Desktop/DCC_test_app/src/network.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/yaml.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/parser.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/dll.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/emitter.h \
+ /usr/include/c++/13/sstream /usr/include/c++/13/istream \
+ /usr/include/c++/13/bits/istream.tcc \
+ /usr/include/c++/13/bits/sstream.tcc \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/binary.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/emitterdef.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/emittermanip.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/null.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/ostream_wrapper.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/emitterstyle.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/stlemitter.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/exceptions.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/mark.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/noexcept.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/traits.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/node.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/detail/iterator_fwd.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/ptr.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/type.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/impl.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/detail/memory.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/detail/node.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/detail/node_ref.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/detail/node_data.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/detail/node_iterator.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/iterator.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/detail/iterator.h \
  /usr/include/c++/13/atomic \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/convert.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/detail/impl.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/parse.h \
+ /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/emit.h \
+ /home/titanx/Desktop/DCC_test_app/src/network.h \
  /home/titanx/Desktop/DCC_test_app/src/crypto.h \
  /home/titanx/Desktop/DCC_test_app/src/collator.h

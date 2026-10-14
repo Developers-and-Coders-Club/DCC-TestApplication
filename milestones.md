@@ -24,10 +24,23 @@
 
 ---
 
-### ⬜ Milestone 2: YAML Parser Implementation
+### ✅ Milestone 2: YAML Parser Implementation — **COMPLETED**
 
-**Status:** Pending  
-**Scope:** Complete `TestParser::parse()` with full YAML schema validation, error handling, and support for all question types (MCQ, fill_blank, short_answer) including option ordering, required fields, and answer key validation.
+**Status:** Done  
+**Date:** 2026-10-14
+
+**Deliverables:**
+- Full YAML schema validation in `TestParser::parse()` with descriptive error messages
+- Required field validation: title, sections, questions, id, type, prompt
+- Question type support: `mcq`, `fill_blank`, `short_answer`
+- MCQ validation: minimum 2 options, unique option IDs, answer_key must match an option
+- Non-MCQ questions reject `options` field
+- Duplicate detection: question IDs within section, section names, option IDs
+- Optional fields: `description`, `duration_minutes`, `points` (default 1), `answer_key` for non-MCQ
+- Points per question (integer, default 1)
+- Comprehensive error messages with context path (e.g., `root:section[0]:question[1]:option[2]`)
+- Python bindings updated for new `points` field
+- All validation tests pass, C++ and Python tests pass
 
 ---
 
@@ -123,7 +136,7 @@
 | # | Milestone | Status |
 |---|-----------|--------|
 | 1 | Project Scaffolding & CMake | ✅ **Done** |
-| 2 | YAML Parser Implementation | ⬜ Pending |
+| 2 | YAML Parser Implementation | ✅ **Done** |
 | 3 | Network Monitor (Platform Backends) | ⬜ Pending |
 | 4 | Crypto Engine Hardening | ⬜ Pending |
 | 5 | Collator & Grading Splitter | ⬜ Pending |
@@ -139,4 +152,4 @@
 
 ---
 
-**Next:** Awaiting approval to proceed with **Milestone 2**.
+**Next:** Awaiting approval to proceed with **Milestone 3**.

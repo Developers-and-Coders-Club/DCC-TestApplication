@@ -25,7 +25,8 @@ PYBIND11_MODULE(dcc_core, m) {
         .def_readwrite("type", &Question::type)
         .def_readwrite("prompt", &Question::prompt)
         .def_readwrite("options", &Question::options)
-        .def_readwrite("answer_key", &Question::answer_key);
+        .def_readwrite("answer_key", &Question::answer_key)
+        .def_readwrite("points", &Question::points);
 
     // Section
     py::class_<Section>(m, "Section")

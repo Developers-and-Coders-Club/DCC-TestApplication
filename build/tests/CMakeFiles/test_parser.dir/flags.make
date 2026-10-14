@@ -4,7 +4,7 @@
 # compile CXX with /usr/bin/c++
 CXX_DEFINES = 
 
-CXX_INCLUDES = -I/home/titanx/Desktop/DCC_test_app/src -isystem /usr/include/python3.12
+CXX_INCLUDES = -I/home/titanx/Desktop/DCC_test_app/src -I/home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include -isystem /usr/include/python3.12
 
 CXX_FLAGS = -O3 -DNDEBUG -std=c++17
 
