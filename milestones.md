@@ -78,10 +78,21 @@
 
 ---
 
-### ⬜ Milestone 5: Collator & Grading Splitter
+### ✅ Milestone 5: Collator & Grading Splitter — **COMPLETED**
 
-**Status:** Pending  
-**Scope:** Implement `Collator::run()`: scan `.exam` files, decrypt with master password, parse JSON answers, Fisher-Yates shuffle, even split into `M` buckets, export CSV/HTML/PDF per `Checker_N/` folder with index manifest.
+**Status:** Done  
+**Date:** 2026-10-14
+
+**Deliverables:**
+- **`Collator::run()` implementation**: Scans input directory for `.exam` files, decrypts with master password using `CryptoEngine::decryptSubmission()`, parses JSON submissions.
+- **Fisher-Yates shuffle**: Submissions randomly shuffled using `std::mt19937` for fair distribution.
+- **Even bucket splitting**: Round-robin distribution into `M` checker buckets (handles uneven counts gracefully).
+- **Multi-format export**: CSV (spreadsheet-compatible), HTML (styled table with answers), PDF (minimal placeholder with HTML fallback).
+- **Per-checker folders**: Creates `output_dir/Checker_N/` with submissions.csv, submissions.html, submissions.pdf, individual submission JSON files.
+- **Manifest generation**: `manifest.json` with total submissions, checker count, per-checker student lists, and folder mapping.
+- **Error handling**: Validates input directory exists, master password works, num_checkers > 0, at least one valid submission.
+- **Python bindings**: `Collator.run(input_dir, output_dir, master_password, num_checkers, format)` with format options: "csv", "html", "pdf", "all".
+- **Verified**: 6 submissions split into 3 checkers (2 each), all formats generated, manifest correct, error cases tested.
 
 ---
 
@@ -159,7 +170,7 @@
 | 2 | YAML Parser Implementation | ✅ **Done** |
 | 3 | Network Monitor (Platform Backends) | ✅ **Done** |
 | 4 | Crypto Engine Hardening | ✅ **Done** |
-| 5 | Collator & Grading Splitter | ⬜ Pending |
+| 5 | Collator & Grading Splitter | ✅ **Done** |
 | 6 | pybind11 Bindings Completion | ⬜ Pending |
 | 7 | Python UI Scaffold & Main Window | ⬜ Pending |
 | 8 | Student Exam View | ⬜ Pending |
@@ -172,4 +183,4 @@
 
 ---
 
-**Next:** Awaiting approval to proceed with **Milestone 5**.
+**Next:** Awaiting approval to proceed with **Milestone 6**.

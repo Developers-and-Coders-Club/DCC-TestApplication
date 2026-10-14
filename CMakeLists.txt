@@ -14,6 +14,9 @@ cmake_policy(SET CMP0077 NEW)  # option() honors normal variables
 # pybind11
 add_subdirectory(${EXTERN_DIR}/pybind11 EXCLUDE_FROM_ALL)
 
+# nlohmann_json (header-only)
+add_subdirectory(${EXTERN_DIR}/nlohmann_json EXCLUDE_FROM_ALL)
+
 # yaml-cpp (build static only)
 set(YAML_CPP_BUILD_TOOLS OFF)
 set(YAML_CPP_BUILD_CONTRIB OFF)
@@ -38,6 +41,7 @@ add_library(dcc_core SHARED
 target_include_directories(dcc_core PRIVATE
     ${CMAKE_SOURCE_DIR}/src
     ${EXTERN_DIR}/yaml-cpp/include
+    ${EXTERN_DIR}/nlohmann_json/include
 )
 
 target_link_libraries(dcc_core PRIVATE

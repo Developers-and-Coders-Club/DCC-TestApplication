@@ -538,19 +538,69 @@ CMakeFiles/dcc_core.dir/src/bindings.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/lib/gcc/x86_64-linux-gnu/13/include/syslimits.h
 
 CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/src/collator.cpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/adl_serializer.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/byte_container_with_subtype.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/abi_macros.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/conversions/from_json.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/conversions/to_chars.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/conversions/to_json.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/exceptions.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/hash.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/binary_reader.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/input_adapters.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/json_sax.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/lexer.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/parser.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/position_t.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/internal_iterator.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/iter_impl.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/iteration_proxy.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/iterator_traits.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/json_reverse_iterator.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/primitive_iterator.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/json_pointer.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/json_ref.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/macro_scope.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/macro_unscope.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/call_std/begin.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/call_std/end.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/cpp_future.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/detected.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/identity_tag.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/is_sax.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/std_fs.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/type_traits.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/void_t.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/output/binary_writer.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/output/output_adapters.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/output/serializer.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/string_concat.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/string_escape.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/value_t.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/json.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/json_fwd.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/ordered_map.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/thirdparty/hedley/hedley.hpp \
+  /home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/thirdparty/hedley/hedley_undef.hpp \
   /home/titanx/Desktop/DCC_test_app/src/collator.h \
   /home/titanx/Desktop/DCC_test_app/src/crypto.h \
   /usr/include/alloca.h \
   /usr/include/asm-generic/errno-base.h \
   /usr/include/asm-generic/errno.h \
+  /usr/include/assert.h \
   /usr/include/c++/13/algorithm \
+  /usr/include/c++/13/any \
   /usr/include/c++/13/array \
+  /usr/include/c++/13/backward/auto_ptr.h \
   /usr/include/c++/13/backward/binders.h \
   /usr/include/c++/13/bit \
   /usr/include/c++/13/bits/algorithmfwd.h \
+  /usr/include/c++/13/bits/align.h \
   /usr/include/c++/13/bits/alloc_traits.h \
   /usr/include/c++/13/bits/allocated_ptr.h \
   /usr/include/c++/13/bits/allocator.h \
+  /usr/include/c++/13/bits/atomic_base.h \
+  /usr/include/c++/13/bits/atomic_lockfree_defines.h \
   /usr/include/c++/13/bits/basic_ios.h \
   /usr/include/c++/13/bits/basic_ios.tcc \
   /usr/include/c++/13/bits/basic_string.h \
@@ -568,6 +618,8 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/c++/13/bits/exception.h \
   /usr/include/c++/13/bits/exception_defines.h \
   /usr/include/c++/13/bits/exception_ptr.h \
+  /usr/include/c++/13/bits/forward_list.h \
+  /usr/include/c++/13/bits/forward_list.tcc \
   /usr/include/c++/13/bits/fs_dir.h \
   /usr/include/c++/13/bits/fs_fwd.h \
   /usr/include/c++/13/bits/fs_ops.h \
@@ -575,9 +627,12 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/c++/13/bits/fstream.tcc \
   /usr/include/c++/13/bits/functexcept.h \
   /usr/include/c++/13/bits/functional_hash.h \
+  /usr/include/c++/13/bits/gslice.h \
+  /usr/include/c++/13/bits/gslice_array.h \
   /usr/include/c++/13/bits/hash_bytes.h \
   /usr/include/c++/13/bits/hashtable.h \
   /usr/include/c++/13/bits/hashtable_policy.h \
+  /usr/include/c++/13/bits/indirect_array.h \
   /usr/include/c++/13/bits/invoke.h \
   /usr/include/c++/13/bits/ios_base.h \
   /usr/include/c++/13/bits/istream.tcc \
@@ -589,6 +644,7 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/c++/13/bits/locale_facets_nonio.h \
   /usr/include/c++/13/bits/locale_facets_nonio.tcc \
   /usr/include/c++/13/bits/localefwd.h \
+  /usr/include/c++/13/bits/mask_array.h \
   /usr/include/c++/13/bits/memory_resource.h \
   /usr/include/c++/13/bits/memoryfwd.h \
   /usr/include/c++/13/bits/move.h \
@@ -608,7 +664,9 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/c++/13/bits/refwrap.h \
   /usr/include/c++/13/bits/requires_hosted.h \
   /usr/include/c++/13/bits/shared_ptr.h \
+  /usr/include/c++/13/bits/shared_ptr_atomic.h \
   /usr/include/c++/13/bits/shared_ptr_base.h \
+  /usr/include/c++/13/bits/slice_array.h \
   /usr/include/c++/13/bits/specfun.h \
   /usr/include/c++/13/bits/sstream.tcc \
   /usr/include/c++/13/bits/std_abs.h \
@@ -622,11 +680,17 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/c++/13/bits/stl_iterator.h \
   /usr/include/c++/13/bits/stl_iterator_base_funcs.h \
   /usr/include/c++/13/bits/stl_iterator_base_types.h \
+  /usr/include/c++/13/bits/stl_map.h \
+  /usr/include/c++/13/bits/stl_multimap.h \
   /usr/include/c++/13/bits/stl_numeric.h \
   /usr/include/c++/13/bits/stl_pair.h \
+  /usr/include/c++/13/bits/stl_raw_storage_iter.h \
+  /usr/include/c++/13/bits/stl_relops.h \
   /usr/include/c++/13/bits/stl_tempbuf.h \
+  /usr/include/c++/13/bits/stl_tree.h \
   /usr/include/c++/13/bits/stl_uninitialized.h \
   /usr/include/c++/13/bits/stl_vector.h \
+  /usr/include/c++/13/bits/stream_iterator.h \
   /usr/include/c++/13/bits/streambuf.tcc \
   /usr/include/c++/13/bits/streambuf_iterator.h \
   /usr/include/c++/13/bits/string_view.tcc \
@@ -637,7 +701,12 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/c++/13/bits/uses_allocator.h \
   /usr/include/c++/13/bits/uses_allocator_args.h \
   /usr/include/c++/13/bits/utility.h \
+  /usr/include/c++/13/bits/valarray_after.h \
+  /usr/include/c++/13/bits/valarray_array.h \
+  /usr/include/c++/13/bits/valarray_array.tcc \
+  /usr/include/c++/13/bits/valarray_before.h \
   /usr/include/c++/13/bits/vector.tcc \
+  /usr/include/c++/13/cassert \
   /usr/include/c++/13/cctype \
   /usr/include/c++/13/cerrno \
   /usr/include/c++/13/clocale \
@@ -648,6 +717,7 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/c++/13/cstdint \
   /usr/include/c++/13/cstdio \
   /usr/include/c++/13/cstdlib \
+  /usr/include/c++/13/cstring \
   /usr/include/c++/13/ctime \
   /usr/include/c++/13/cwchar \
   /usr/include/c++/13/cwctype \
@@ -662,6 +732,7 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/c++/13/ext/string_conversions.h \
   /usr/include/c++/13/ext/type_traits.h \
   /usr/include/c++/13/filesystem \
+  /usr/include/c++/13/forward_list \
   /usr/include/c++/13/fstream \
   /usr/include/c++/13/functional \
   /usr/include/c++/13/initializer_list \
@@ -669,13 +740,17 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/c++/13/ios \
   /usr/include/c++/13/iosfwd \
   /usr/include/c++/13/istream \
+  /usr/include/c++/13/iterator \
   /usr/include/c++/13/limits \
   /usr/include/c++/13/locale \
+  /usr/include/c++/13/map \
+  /usr/include/c++/13/memory \
   /usr/include/c++/13/new \
   /usr/include/c++/13/numeric \
   /usr/include/c++/13/ostream \
   /usr/include/c++/13/pstl/execution_defs.h \
   /usr/include/c++/13/pstl/glue_algorithm_defs.h \
+  /usr/include/c++/13/pstl/glue_memory_defs.h \
   /usr/include/c++/13/pstl/glue_numeric_defs.h \
   /usr/include/c++/13/pstl/pstl_config.h \
   /usr/include/c++/13/random \
@@ -702,7 +777,10 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/c++/13/type_traits \
   /usr/include/c++/13/typeinfo \
   /usr/include/c++/13/unordered_map \
+  /usr/include/c++/13/utility \
+  /usr/include/c++/13/valarray \
   /usr/include/c++/13/vector \
+  /usr/include/c++/13/version \
   /usr/include/ctype.h \
   /usr/include/endian.h \
   /usr/include/errno.h \
@@ -718,6 +796,8 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/stdint.h \
   /usr/include/stdio.h \
   /usr/include/stdlib.h \
+  /usr/include/string.h \
+  /usr/include/strings.h \
   /usr/include/time.h \
   /usr/include/wchar.h \
   /usr/include/wctype.h \
@@ -760,6 +840,8 @@ CMakeFiles/dcc_core.dir/src/collator.cpp.o: /home/titanx/Desktop/DCC_test_app/sr
   /usr/include/x86_64-linux-gnu/bits/stdlib-bsearch.h \
   /usr/include/x86_64-linux-gnu/bits/stdlib-float.h \
   /usr/include/x86_64-linux-gnu/bits/stdlib.h \
+  /usr/include/x86_64-linux-gnu/bits/string_fortified.h \
+  /usr/include/x86_64-linux-gnu/bits/strings_fortified.h \
   /usr/include/x86_64-linux-gnu/bits/struct_mutex.h \
   /usr/include/x86_64-linux-gnu/bits/struct_rwlock.h \
   /usr/include/x86_64-linux-gnu/bits/thread-shared-types.h \
@@ -1784,8 +1866,6 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /usr/include/openssl/cryptoerr.h:
 
-/usr/include/openssl/core_names.h:
-
 /usr/include/openssl/core_dispatch.h:
 
 /usr/include/openssl/bn.h:
@@ -1820,6 +1900,66 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /usr/include/c++/13/bits/locale_facets_nonio.h:
 
+/usr/include/c++/13/bits/fs_path.h:
+
+/usr/include/c++/13/bits/fs_ops.h:
+
+/usr/include/c++/13/bits/fs_fwd.h:
+
+/usr/include/c++/13/bits/fs_dir.h:
+
+/usr/include/c++/13/any:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/thirdparty/hedley/hedley.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/value_t.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/output/serializer.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/output/output_adapters.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/output/binary_writer.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/void_t.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/std_fs.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/is_sax.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/identity_tag.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/ordered_map.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/detected.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/cpp_future.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/call_std/begin.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/macro_unscope.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/json_pointer.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/primitive_iterator.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/json_reverse_iterator.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/iteration_proxy.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/iter_impl.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/parser.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/binary_reader.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/hash.hpp:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/exceptions.hpp:
+
+/usr/include/openssl/core_names.h:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/conversions/to_json.hpp:
+
 /usr/include/c++/13/bits/allocator.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/13/include/limits.h:
@@ -1837,8 +1977,6 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 /usr/include/c++/13/bits/nested_exception.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/cookie_io_functions_t.h:
-
-/usr/include/c++/13/pstl/pstl_config.h:
 
 /usr/include/c++/13/bits/mask_array.h:
 
@@ -1883,6 +2021,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 /usr/include/x86_64-linux-gnu/bits/select2.h:
 
 /usr/include/c++/13/cassert:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/input_adapters.hpp:
 
 /usr/include/c++/13/bits/cpp_type_traits.h:
 
@@ -1976,7 +2116,11 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /usr/include/c++/13/bits/char_traits.h:
 
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/iterator_traits.hpp:
+
 /usr/include/c++/13/ratio:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/lexer.hpp:
 
 /usr/include/linux/limits.h:
 
@@ -2032,6 +2176,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /home/titanx/Desktop/DCC_test_app/extern/pybind11/include/pybind11/detail/type_caster_base.h:
 
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/json_sax.hpp:
+
 /usr/include/c++/13/utility:
 
 /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/iterator.h:
@@ -2045,6 +2191,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 /usr/include/stdint.h:
 
 /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/type.h:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/string_concat.hpp:
 
 /usr/include/x86_64-linux-gnu/bits/types/error_t.h:
 
@@ -2090,6 +2238,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/detail/impl.h:
 
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/string_escape.hpp:
+
 /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/node.h:
 
 /usr/include/x86_64-linux-gnu/sys/single_threaded.h:
@@ -2115,8 +2265,6 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 /home/titanx/Desktop/DCC_test_app/extern/pybind11/include/pybind11/detail/common.h:
 
 /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/emit.h:
-
-/usr/include/c++/13/backward/binders.h:
 
 /usr/include/c++/13/stdlib.h:
 
@@ -2176,6 +2324,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /usr/include/openssl/objectserr.h:
 
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/macro_scope.hpp:
+
 /usr/include/c++/13/bits/unique_lock.h:
 
 /home/titanx/Desktop/DCC_test_app/extern/pybind11/include/pybind11/buffer_info.h:
@@ -2187,6 +2337,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 /usr/include/c++/13/cstddef:
 
 /home/titanx/Desktop/DCC_test_app/extern/pybind11/include/pybind11/detail/descr.h:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/abi_macros.hpp:
 
 /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/impl.h:
 
@@ -2212,6 +2364,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/emitterstyle.h:
 
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/thirdparty/hedley/hedley_undef.hpp:
+
 /usr/include/python3.12/pymacconfig.h:
 
 /usr/include/c++/13/bits/forward_list.h:
@@ -2234,8 +2388,6 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/node/detail/iterator.h:
 
-/usr/include/c++/13/bits/fs_fwd.h:
-
 /usr/include/c++/13/backward/auto_ptr.h:
 
 /usr/include/c++/13/new:
@@ -2243,8 +2395,6 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 /usr/include/python3.12/pymacro.h:
 
 /usr/include/c++/13/atomic:
-
-/usr/include/c++/13/bits/basic_string.h:
 
 /usr/include/c++/13/bit:
 
@@ -2376,6 +2526,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /usr/include/c++/13/clocale:
 
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/type_traits.hpp:
+
 /home/titanx/Desktop/DCC_test_app/extern/pybind11/include/pybind11/detail/value_and_holder.h:
 
 /usr/include/c++/13/bits/locale_classes.h:
@@ -2401,6 +2553,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 /usr/include/python3.12/cpython/abstract.h:
 
 /usr/include/python3.12/pyframe.h:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/conversions/to_chars.hpp:
 
 /usr/include/c++/13/pstl/execution_defs.h:
 
@@ -2465,6 +2619,10 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 /usr/include/python3.12/dictobject.h:
 
 /usr/include/python3.12/abstract.h:
+
+/usr/include/c++/13/pstl/pstl_config.h:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/adl_serializer.hpp:
 
 /usr/include/python3.12/bytearrayobject.h:
 
@@ -2588,6 +2746,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /usr/include/x86_64-linux-gnu/bits/struct_mutex.h:
 
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/json_ref.hpp:
+
 /usr/include/python3.12/enumobject.h:
 
 /usr/include/python3.12/fileobject.h:
@@ -2630,6 +2790,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /usr/include/strings.h:
 
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/json.hpp:
+
 /usr/include/python3.12/pybuffer.h:
 
 /usr/include/c++/13/bits/stl_multimap.h:
@@ -2646,6 +2808,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /usr/include/python3.12/pymem.h:
 
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/iterators/internal_iterator.hpp:
+
 /usr/include/python3.12/pystate.h:
 
 /usr/include/c++/13/tr1/poly_hermite.tcc:
@@ -2657,6 +2821,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 /home/titanx/Desktop/DCC_test_app/src/collator.h:
 
 /usr/include/python3.12/pyport.h:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/json_fwd.hpp:
 
 /usr/include/python3.12/pystats.h:
 
@@ -2679,6 +2845,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 /usr/include/x86_64-linux-gnu/bits/types/struct_itimerspec.h:
 
 /usr/include/python3.12/structseq.h:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/input/position_t.hpp:
 
 /home/titanx/Desktop/DCC_test_app/extern/yaml-cpp/include/yaml-cpp/null.h:
 
@@ -2818,6 +2986,8 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /usr/include/x86_64-linux-gnu/bits/types/struct___jmp_buf_tag.h:
 
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/meta/call_std/end.hpp:
+
 /home/titanx/Desktop/DCC_test_app/src/collator.cpp:
 
 /usr/include/c++/13/bits/stl_vector.h:
@@ -2956,8 +3126,10 @@ CMakeFiles/dcc_core.dir/src/parser.cpp.o: /home/titanx/Desktop/DCC_test_app/src/
 
 /usr/lib/gcc/x86_64-linux-gnu/13/include/stdint.h:
 
-/usr/include/c++/13/bits/fs_dir.h:
+/usr/include/c++/13/backward/binders.h:
 
-/usr/include/c++/13/bits/fs_ops.h:
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/byte_container_with_subtype.hpp:
 
-/usr/include/c++/13/bits/fs_path.h:
+/usr/include/c++/13/bits/basic_string.h:
+
+/home/titanx/Desktop/DCC_test_app/extern/nlohmann_json/include/nlohmann/detail/conversions/from_json.hpp:

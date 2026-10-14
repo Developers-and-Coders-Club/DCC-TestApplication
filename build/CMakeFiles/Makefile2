@@ -74,9 +74,25 @@ preinstall: tests/preinstall
 # The main recursive "clean" target.
 clean: CMakeFiles/dcc_core.dir/clean
 clean: extern/pybind11/clean
+clean: extern/nlohmann_json/clean
 clean: extern/yaml-cpp/clean
 clean: tests/clean
 .PHONY : clean
+
+#=============================================================================
+# Directory level rules for directory extern/nlohmann_json
+
+# Recursive "all" directory target.
+extern/nlohmann_json/all:
+.PHONY : extern/nlohmann_json/all
+
+# Recursive "preinstall" directory target.
+extern/nlohmann_json/preinstall:
+.PHONY : extern/nlohmann_json/preinstall
+
+# Recursive "clean" directory target.
+extern/nlohmann_json/clean:
+.PHONY : extern/nlohmann_json/clean
 
 #=============================================================================
 # Directory level rules for directory extern/pybind11

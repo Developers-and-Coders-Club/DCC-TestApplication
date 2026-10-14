@@ -13,6 +13,13 @@
 /home/titanx/Desktop/DCC_test_app/build/extern/pybind11/CMakeFiles/install.dir
 /home/titanx/Desktop/DCC_test_app/build/extern/pybind11/CMakeFiles/install/local.dir
 /home/titanx/Desktop/DCC_test_app/build/extern/pybind11/CMakeFiles/install/strip.dir
+/home/titanx/Desktop/DCC_test_app/build/extern/nlohmann_json/CMakeFiles/test.dir
+/home/titanx/Desktop/DCC_test_app/build/extern/nlohmann_json/CMakeFiles/edit_cache.dir
+/home/titanx/Desktop/DCC_test_app/build/extern/nlohmann_json/CMakeFiles/rebuild_cache.dir
+/home/titanx/Desktop/DCC_test_app/build/extern/nlohmann_json/CMakeFiles/list_install_components.dir
+/home/titanx/Desktop/DCC_test_app/build/extern/nlohmann_json/CMakeFiles/install.dir
+/home/titanx/Desktop/DCC_test_app/build/extern/nlohmann_json/CMakeFiles/install/local.dir
+/home/titanx/Desktop/DCC_test_app/build/extern/nlohmann_json/CMakeFiles/install/strip.dir
 /home/titanx/Desktop/DCC_test_app/build/extern/yaml-cpp/CMakeFiles/Experimental.dir
 /home/titanx/Desktop/DCC_test_app/build/extern/yaml-cpp/CMakeFiles/Nightly.dir
 /home/titanx/Desktop/DCC_test_app/build/extern/yaml-cpp/CMakeFiles/Continuous.dir
