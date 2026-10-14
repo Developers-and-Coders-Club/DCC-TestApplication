@@ -59,7 +59,13 @@ PYBIND11_MODULE(dcc_core, m) {
         .def_readwrite("ciphertext", &EncryptedBlob::ciphertext)
         .def_readwrite("iv", &EncryptedBlob::iv)
         .def_readwrite("tag", &EncryptedBlob::tag)
-        .def_readwrite("salt", &EncryptedBlob::salt);
+        .def_readwrite("salt", &EncryptedBlob::salt)
+        .def("serialize", &EncryptedBlob::serialize)
+        .def_static("deserialize", [](const std::vector<uint8_t>& data) {
+            return EncryptedBlob::deserialize(data);
+        }, py::arg("data"))
+        .def("save_to_file", &EncryptedBlob::saveToFile)
+        .def_static("load_from_file", &EncryptedBlob::loadFromFile);
 
     // CryptoEngine
     py::class_<CryptoEngine>(m, "CryptoEngine")
@@ -67,7 +73,13 @@ PYBIND11_MODULE(dcc_core, m) {
         .def_static("encrypt", &CryptoEngine::encrypt, py::arg("plaintext"), py::arg("password"))
         .def_static("decrypt", &CryptoEngine::decrypt, py::arg("blob"), py::arg("password"))
         .def_static("encrypt_submission", &CryptoEngine::encryptSubmission, py::arg("json"), py::arg("password"))
-        .def_static("decrypt_submission", &CryptoEngine::decryptSubmission, py::arg("blob"), py::arg("password"));
+        .def_static("decrypt_submission", &CryptoEngine::decryptSubmission, py::arg("blob"), py::arg("password"))
+        .def_static("encrypt_file", &CryptoEngine::encryptFile, py::arg("input_path"), py::arg("output_path"), py::arg("password"))
+        .def_static("decrypt_file", &CryptoEngine::decryptFile, py::arg("input_path"), py::arg("output_path"), py::arg("password"))
+        .def_static("constant_time_equal", [](const std::vector<uint8_t>& a, const std::vector<uint8_t>& b) {
+            return CryptoEngine::constantTimeEqual(a, b);
+        }, py::arg("a"), py::arg("b"))
+        .def_static("verify_test_vectors", &CryptoEngine::verifyTestVectors);
 
     // Collator
     py::class_<Collator>(m, "Collator")

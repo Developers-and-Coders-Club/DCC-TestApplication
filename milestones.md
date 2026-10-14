@@ -62,10 +62,19 @@
 
 ---
 
-### ⬜ Milestone 4: Crypto Engine Hardening
+### ✅ Milestone 4: Crypto Engine Hardening — **COMPLETED**
 
-**Status:** Pending  
-**Scope:** Add binary serialization for `EncryptedBlob` (length-prefixed fields), key derivation test vectors, constant-time comparison, secure memory clearing. Add `encrypt_file()` / `decrypt_file()` helpers for large payloads.
+**Status:** Done  
+**Date:** 2026-10-14
+
+**Deliverables:**
+- **Binary serialization for `EncryptedBlob`**: Length-prefixed format (4-byte length + data) for salt, IV, tag, ciphertext. Methods: `serialize()`, `deserialize()`, `saveToFile()`, `loadFromFile()`.
+- **PBKDF2 test vectors**: RFC 6070 test vectors included in `getPBKDF2TestVectors()`, verification framework in `verifyTestVectors()`.
+- **Constant-time comparison**: `constantTimeEqual()` using OpenSSL's `CRYPTO_memcmp` for timing-attack resistance.
+- **Secure memory clearing**: `secureClear()` using `OPENSSL_cleanse` for `std::vector<uint8_t>` and `std::string` (C++ only; Python bindings omitted due to memory model differences).
+- **File encryption/decryption (streaming)**: `encryptFile()` / `decryptFile()` for large payloads using 64KB chunks, AES-256-GCM with tag at end of file. Format: `salt_len|salt|iv_len|iv|ciphertext|tag_len|tag`.
+- **Python bindings**: All new methods exposed except `secureClear` (not practical in Python).
+- All tests pass: basic encrypt/decrypt, serialization round-trip, file I/O, constant-time equality, file streaming (small + large), wrong password rejection.
 
 ---
 
@@ -149,7 +158,7 @@
 | 1 | Project Scaffolding & CMake | ✅ **Done** |
 | 2 | YAML Parser Implementation | ✅ **Done** |
 | 3 | Network Monitor (Platform Backends) | ✅ **Done** |
-| 4 | Crypto Engine Hardening | ⬜ Pending |
+| 4 | Crypto Engine Hardening | ✅ **Done** |
 | 5 | Collator & Grading Splitter | ⬜ Pending |
 | 6 | pybind11 Bindings Completion | ⬜ Pending |
 | 7 | Python UI Scaffold & Main Window | ⬜ Pending |
@@ -163,4 +172,4 @@
 
 ---
 
-**Next:** Awaiting approval to proceed with **Milestone 4**.
+**Next:** Awaiting approval to proceed with **Milestone 5**.
