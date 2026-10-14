@@ -1,0 +1,142 @@
+# Implementation Milestones
+
+## Project: Offline Test-Taking App (DCC)
+
+---
+
+### ✅ Milestone 1: Project Scaffolding & CMake — **COMPLETED**
+
+**Status:** Done  
+**Date:** 2026-10-14
+
+**Deliverables:**
+- `CMakeLists.txt` with C++17, pybind11, yaml-cpp, OpenSSL
+- Vendored dependencies in `extern/` (pybind11 v2.13.6, yaml-cpp 0.8.0)
+- Source structure: `src/parser.h/.cpp`, `network.h/.cpp`, `crypto.h/.cpp`, `collator.h/.cpp`, `bindings.cpp`
+- Tests: `tests/test_parser.cpp` + `tests/CMakeLists.txt`
+- Python module `dcc_core` builds and imports successfully
+- YAML parser reads test structure (MCQ, fill-blank, short-answer)
+- AES-256-GCM encryption/decryption with PBKDF2 key derivation
+- Network monitor stub (returns offline)
+- All CMake deprecation warnings suppressed
+- Build verified: `cmake --build build -- -j$(nproc)` ✓
+- Tests pass: `./build/tests/test_parser` ✓
+
+---
+
+### ⬜ Milestone 2: YAML Parser Implementation
+
+**Status:** Pending  
+**Scope:** Complete `TestParser::parse()` with full YAML schema validation, error handling, and support for all question types (MCQ, fill_blank, short_answer) including option ordering, required fields, and answer key validation.
+
+---
+
+### ⬜ Milestone 3: Network Monitor (Platform Backends)
+
+**Status:** Pending  
+**Scope:** Implement `NetworkMonitor::check_os_network()` for Linux (`ip link`/`netlink`), Windows (`GetAdaptersAddresses`), macOS (`SCNetworkReachability`). Add callback-based polling with configurable interval. Unit test with mock interfaces.
+
+---
+
+### ⬜ Milestone 4: Crypto Engine Hardening
+
+**Status:** Pending  
+**Scope:** Add binary serialization for `EncryptedBlob` (length-prefixed fields), key derivation test vectors, constant-time comparison, secure memory clearing. Add `encrypt_file()` / `decrypt_file()` helpers for large payloads.
+
+---
+
+### ⬜ Milestone 5: Collator & Grading Splitter
+
+**Status:** Pending  
+**Scope:** Implement `Collator::run()`: scan `.exam` files, decrypt with master password, parse JSON answers, Fisher-Yates shuffle, even split into `M` buckets, export CSV/HTML/PDF per `Checker_N/` folder with index manifest.
+
+---
+
+### ⬜ Milestone 6: pybind11 Bindings Completion
+
+**Status:** Pending  
+**Scope:** Expose all C++ types with proper Pythonic APIs: `__repr__`, `__eq__`, sequence protocol for vectors, context managers for NetworkMonitor, exception translation (C++ → Python), type hints stubs (`.pyi`).
+
+---
+
+### ⬜ Milestone 7: Python UI Scaffold & Main Window
+
+**Status:** Pending  
+**Scope:** `ui/main.py` with `QApplication`, `QMainWindow`, stacked widget for Student/Admin modes, global stylesheet, high-DPI scaling, application icon, command-line args (--admin, --test-file).
+
+---
+
+### ⬜ Milestone 8: Student Exam View
+
+**Status:** Pending  
+**Scope:** `ui/student_view.py`: dynamic question rendering (radio for MCQ, line edit for fill-blank, text edit for short-answer), countdown timer (MM:SS), progress bar, network monitor integration (modal lock overlay when online), auto-save draft answers.
+
+---
+
+### ⬜ Milestone 9: Submission Export
+
+**Status:** Pending  
+**Scope:** On exam finish: collect answers + metadata (student name/ID, timestamp, test title) → JSON → `CryptoEngine.encrypt_submission()` → save `.exam` file via `QFileDialog`. Success toast + copy-to-USB hint.
+
+---
+
+### ⬜ Milestone 10: Admin Mode View
+
+**Status:** Pending  
+**Scope:** `ui/admin_view.py`: folder picker for `.exam` files, master password entry (masked), checker count spinner (1–20), format selector (CSV/HTML/PDF), progress dialog during collation, result tree view showing `Checker_N/` folders.
+
+---
+
+### ⬜ Milestone 11: Python Packaging (pyproject.toml / setup.py)
+
+**Status:** Pending  
+**Scope:** `pyproject.toml` with `pybind11` build backend, `setuptools` config, entry point `dcc-exam = ui.main:main`, dependencies (PyQt6), package data includes `.so` module, man page, desktop entry.
+
+---
+
+### ⬜ Milestone 12: PyInstaller Spec & Hooks
+
+**Status:** Pending  
+**Scope:** `dcc.spec` with hiddenimports, binary deps (OpenSSL, yaml-cpp), Qt plugins, datas (icons, styles), one-dir + onefile modes, UPX compression, version file, icon. Test cold start < 3s.
+
+---
+
+### ⬜ Milestone 13: Platform Installers
+
+**Status:** Pending  
+**Scope:** 
+- Windows: NSIS installer (`installer.nsi`) with admin shortcut, uninstaller
+- macOS: `create-dmg` script → `.dmg` with code-signing placeholder
+- Linux: `linuxdeploy` + `appimagetool` → `.AppImage`, `.deb` via `dpkg-deb`
+
+---
+
+### ⬜ Milestone 14: Smoke Test & CI
+
+**Status:** Pending  
+**Scope:** `tests/smoke_test.py` end-to-end: parse sample YAML → simulate exam → encrypt submission → run collator on temp dir → verify CSV output structure. GitHub Actions workflow for Linux build + test.
+
+---
+
+## Progress Summary
+
+| # | Milestone | Status |
+|---|-----------|--------|
+| 1 | Project Scaffolding & CMake | ✅ **Done** |
+| 2 | YAML Parser Implementation | ⬜ Pending |
+| 3 | Network Monitor (Platform Backends) | ⬜ Pending |
+| 4 | Crypto Engine Hardening | ⬜ Pending |
+| 5 | Collator & Grading Splitter | ⬜ Pending |
+| 6 | pybind11 Bindings Completion | ⬜ Pending |
+| 7 | Python UI Scaffold & Main Window | ⬜ Pending |
+| 8 | Student Exam View | ⬜ Pending |
+| 9 | Submission Export | ⬜ Pending |
+| 10 | Admin Mode View | ⬜ Pending |
+| 11 | Python Packaging | ⬜ Pending |
+| 12 | PyInstaller Spec & Hooks | ⬜ Pending |
+| 13 | Platform Installers | ⬜ Pending |
+| 14 | Smoke Test & CI | ⬜ Pending |
+
+---
+
+**Next:** Awaiting approval to proceed with **Milestone 2**.
