@@ -1,4 +1,5 @@
 #include "network.h"
+#include "debug.h"
 #include <chrono>
 #include <fstream>
 #include <string>
@@ -25,16 +26,28 @@
 
 namespace dcc {
 
-NetworkMonitor::NetworkMonitor() : pimpl_(std::make_unique<Impl>()) {}
-NetworkMonitor::~NetworkMonitor() { stop(); }
+NetworkMonitor::NetworkMonitor() : pimpl_(std::make_unique<Impl>()) {
+    DCC_DEBUG(Network, "NetworkMonitor constructed");
+}
+NetworkMonitor::~NetworkMonitor() { 
+    DCC_DEBUG(Network, "NetworkMonitor destroyed");
+    stop(); 
+}
 
 void NetworkMonitor::Impl::poll_loop() {
+    DCC_DEBUG(Network, "Poll loop started, interval=%dms", interval_ms);
     while (running.load()) {
         bool online = check_os_network();
+        bool changed = (last_state.load() != online);
         last_state.store(online);
-        if (callback) callback(online);
+        if (callback) {
+            DCC_TRACE(Network, "Network state changed: %s -> %s", 
+                     changed ? (online ? "offline->online" : "online->offline") : "no change");
+            callback(online);
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(interval_ms));
     }
+    DCC_DEBUG(Network, "Poll loop stopped");
 }
 
 // --- Platform-specific implementations ---
@@ -102,9 +115,13 @@ bool NetworkMonitor::Impl::check_os_network() {
 
 // Linux: Check /sys/class/net for interfaces with carrier/operstate "up"
 bool NetworkMonitor::Impl::check_os_network() {
+    DCC_TRACE(Network, "Checking network status (Linux)");
     const char* net_path = "/sys/class/net";
     DIR* dir = opendir(net_path);
-    if (!dir) return false;
+    if (!dir) {
+        DCC_WARN(Network, "Failed to open /sys/class/net");
+        return false;
+    }
     
     struct dirent* entry;
     bool found_active = false;
@@ -135,11 +152,13 @@ bool NetworkMonitor::Impl::check_os_network() {
                     std::string carrier;
                     std::getline(carrier_file, carrier);
                     if (carrier == "1") {
+                        DCC_DEBUG(Network, "Active interface found: %s (carrier=1)", iface);
                         found_active = true;
                         break;
                     }
                 } else {
                     // No carrier file (e.g., wireless), operstate "up" is enough
+                    DCC_DEBUG(Network, "Active interface found: %s (no carrier file, wireless?)", iface);
                     found_active = true;
                     break;
                 }
@@ -148,13 +167,18 @@ bool NetworkMonitor::Impl::check_os_network() {
     }
     
     closedir(dir);
+    DCC_TRACE(Network, "Network check result: %s", found_active ? "online" : "offline");
     return found_active;
 }
 
 #endif
 
 void NetworkMonitor::start(int interval_ms, Callback cb) {
-    if (pimpl_->running) return;
+    if (pimpl_->running) {
+        DCC_WARN(Network, "NetworkMonitor already running, ignoring start()");
+        return;
+    }
+    DCC_INFO(Network, "Starting network monitor (interval=%dms)", interval_ms);
     pimpl_->interval_ms = interval_ms;
     pimpl_->callback = std::move(cb);
     pimpl_->running = true;
@@ -162,13 +186,19 @@ void NetworkMonitor::start(int interval_ms, Callback cb) {
 }
 
 void NetworkMonitor::stop() {
-    if (!pimpl_->running) return;
+    if (!pimpl_->running) {
+        DCC_DEBUG(Network, "NetworkMonitor not running, ignoring stop()");
+        return;
+    }
+    DCC_INFO(Network, "Stopping network monitor");
     pimpl_->running = false;
     if (pimpl_->worker.joinable()) pimpl_->worker.join();
 }
 
 bool NetworkMonitor::isOnline() const {
-    return pimpl_->last_state.load();
+    bool online = pimpl_->last_state.load();
+    DCC_TRACE(Network, "isOnline() = %s", online ? "true" : "false");
+    return online;
 }
 
 } // namespace dcc

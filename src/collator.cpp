@@ -1,5 +1,6 @@
 #include "collator.h"
 #include "crypto.h"
+#include "debug.h"
 #include <filesystem>
 #include <fstream>
 #include <random>
@@ -18,40 +19,76 @@ struct ParsedSubmission {
 };
 
 static std::vector<ParsedSubmission> load_and_decrypt(const std::string& input_dir, const std::string& master_password) {
+    DCC_SCOPED_TIMER_CAT("Collator::load_and_decrypt", Collator, Info);
+    DCC_INFO(Collator, "Loading submissions from: %s", input_dir.c_str());
+    
+    DCC_assert_msg(!input_dir.empty(), "Input directory cannot be empty");
+    DCC_assert_msg(!master_password.empty(), "Master password cannot be empty");
+    
     std::vector<ParsedSubmission> subs;
     
-    for (const auto& entry : fs::directory_iterator(input_dir)) {
-        if (entry.path().extension() != ".exam") continue;
-        
-        try {
-            // Load encrypted blob
-            EncryptedBlob blob = EncryptedBlob::loadFromFile(entry.path().string());
+    try {
+        for (const auto& entry : fs::directory_iterator(input_dir)) {
+            if (entry.path().extension() != ".exam") continue;
             
-            // Decrypt
-            std::string decrypted_json = CryptoEngine::decryptSubmission(blob, master_password);
+            DCC_DEBUG(Collator, "Processing file: %s", entry.path().string().c_str());
             
-            // Parse JSON
-            json j = json::parse(decrypted_json);
-            
-            ParsedSubmission ps;
-            ps.raw_json = decrypted_json;
-            ps.submission.student_name = j.value("student_name", "");
-            ps.submission.student_id = j.value("student_id", "");
-            ps.submission.test_title = j.value("test_title", "");
-            ps.submission.answers_json = j.value("answers", json::object()).dump();
-            ps.submission.submitted_at = j.value("submitted_at", "");
-            
-            subs.push_back(std::move(ps));
-        } catch (const std::exception& e) {
-            // Skip files that can't be decrypted/parsed
-            continue;
+            try {
+                // Load encrypted blob
+                EncryptedBlob blob = EncryptedBlob::loadFromFile(entry.path().string());
+                DCC_DEBUG(Collator, "Loaded blob: %zu bytes ciphertext", blob.ciphertext.size());
+                
+                // Decrypt
+                std::string decrypted_json = CryptoEngine::decryptSubmission(blob, master_password);
+                DCC_DEBUG(Collator, "Decrypted JSON: %zu chars", decrypted_json.size());
+                
+                // Parse JSON
+                json j = json::parse(decrypted_json);
+                
+                ParsedSubmission ps;
+                ps.raw_json = decrypted_json;
+                ps.submission.student_name = j.value("student_name", "");
+                ps.submission.student_id = j.value("student_id", "");
+                // Support both test_title (legacy) and exam_title (from student UI)
+                ps.submission.test_title = j.value("test_title", j.value("exam_title", ""));
+                ps.submission.answers_json = j.value("answers", json::object()).dump();
+                
+                // Handle submitted_at which could be number or string
+                if (j.contains("submitted_at")) {
+                    if (j["submitted_at"].is_number()) {
+                        ps.submission.submitted_at = std::to_string(j["submitted_at"].get<int64_t>());
+                    } else {
+                        ps.submission.submitted_at = j["submitted_at"].get<std::string>();
+                    }
+                } else {
+                    ps.submission.submitted_at = "";
+                }
+                
+                DCC_DEBUG(Collator, "Parsed submission: student=%s, id=%s, test=%s", 
+                         ps.submission.student_name.c_str(), 
+                         ps.submission.student_id.c_str(),
+                         ps.submission.test_title.c_str());
+                
+                subs.push_back(std::move(ps));
+            } catch (const std::exception& e) {
+                DCC_WARN(Collator, "Failed to process %s: %s", entry.path().string().c_str(), e.what());
+                // Skip files that can't be decrypted/parsed
+                continue;
+            }
         }
+    } catch (const std::exception& e) {
+        DCC_ERROR(Collator, "Directory iteration failed: %s", e.what());
+        throw;
     }
     
+    DCC_INFO(Collator, "Loaded %zu valid submissions", subs.size());
     return subs;
 }
 
 static void shuffle_submissions(std::vector<ParsedSubmission>& subs) {
+    DCC_DEBUG(Collator, "Shuffling %zu submissions", subs.size());
+    DCC_assert_msg(!subs.empty(), "Cannot shuffle empty submission list");
+    
     std::random_device rd;
     std::mt19937 gen(rd());
     std::shuffle(subs.begin(), subs.end(), gen);
@@ -60,9 +97,13 @@ static void shuffle_submissions(std::vector<ParsedSubmission>& subs) {
 static std::vector<std::vector<ParsedSubmission>> split_into_buckets(
     std::vector<ParsedSubmission>& subs, int num_checkers) {
     
+    DCC_DEBUG(Collator, "Splitting %zu submissions into %d buckets", subs.size(), num_checkers);
+    DCC_assert_msg(num_checkers > 0, "Number of checkers must be positive");
+    
     std::vector<std::vector<ParsedSubmission>> buckets(num_checkers);
     
     if (subs.empty() || num_checkers <= 0) {
+        DCC_WARN(Collator, "Empty submissions or invalid checker count");
         return buckets;
     }
     
@@ -71,11 +112,22 @@ static std::vector<std::vector<ParsedSubmission>> split_into_buckets(
         buckets[i % static_cast<size_t>(num_checkers)].push_back(std::move(subs[i]));
     }
     
+    // Log bucket sizes
+    for (size_t i = 0; i < buckets.size(); ++i) {
+        DCC_DEBUG(Collator, "Bucket %zu (Checker %zu): %zu submissions", i, i + 1, buckets[i].size());
+    }
+    
     return buckets;
 }
 
 static void export_csv(const std::vector<ParsedSubmission>& subs, const std::string& out_path) {
+    DCC_DEBUG(Collator, "Exporting CSV: %s (%zu submissions)", out_path.c_str(), subs.size());
+    DCC_assert_msg(!out_path.empty(), "Output path cannot be empty");
+    
     std::ofstream ofs(out_path);
+    DCC_assert_msg(ofs.is_open(), "Failed to open CSV output file");
+    if (!ofs) throw std::runtime_error("export_csv: cannot open " + out_path);
+    
     ofs << "student_name,student_id,test_title,answers_json,submitted_at\n";
     for (const auto& ps : subs) {
         const auto& s = ps.submission;
@@ -85,6 +137,7 @@ static void export_csv(const std::vector<ParsedSubmission>& subs, const std::str
         ofs << s.student_name << ',' << s.student_id << ',' << s.test_title << ','
             << '"' << escaped_answers << '"' << ',' << s.submitted_at << '\n';
     }
+    DCC_DEBUG(Collator, "CSV export complete: %s", out_path.c_str());
 }
 
 static void export_html(const std::vector<ParsedSubmission>& subs, const std::string& out_path, int checker_num) {
@@ -176,21 +229,34 @@ void Collator::run(const std::string& input_dir,
                    int num_checkers,
                    const std::string& format) {
     
+    DCC_SCOPED_TIMER_CAT("Collator::run", Collator, Info);
+    DCC_INFO(Collator, "Starting collation: input=%s, output=%s, checkers=%d, format=%s", 
+             input_dir.c_str(), output_dir.c_str(), num_checkers, format.c_str());
+    
+    DCC_assert_msg(!input_dir.empty(), "Input directory cannot be empty");
+    DCC_assert_msg(!output_dir.empty(), "Output directory cannot be empty");
+    DCC_assert_msg(!master_password.empty(), "Master password cannot be empty");
+    DCC_assert_msg(num_checkers > 0, "Number of checkers must be positive");
+    
     if (!fs::exists(input_dir) || !fs::is_directory(input_dir)) {
+        DCC_ERROR(Collator, "Input directory does not exist: %s", input_dir.c_str());
         throw std::runtime_error("Input directory does not exist: " + input_dir);
     }
     
     if (num_checkers <= 0) {
+        DCC_ERROR(Collator, "Number of checkers must be positive: %d", num_checkers);
         throw std::runtime_error("Number of checkers must be positive");
     }
     
     // Create output directory
     fs::create_directories(output_dir);
+    DCC_DEBUG(Collator, "Created output directory: %s", output_dir.c_str());
     
     // Load and decrypt all submissions
     auto submissions = load_and_decrypt(input_dir, master_password);
     
     if (submissions.empty()) {
+        DCC_ERROR(Collator, "No valid .exam files found or all failed to decrypt");
         throw std::runtime_error("No valid .exam files found or all failed to decrypt");
     }
     
@@ -204,17 +270,21 @@ void Collator::run(const std::string& input_dir,
     for (size_t i = 0; i < buckets.size(); ++i) {
         std::string checker_dir = output_dir + "/Checker_" + std::to_string(i + 1);
         fs::create_directories(checker_dir);
+        DCC_DEBUG(Collator, "Created checker directory: %s", checker_dir.c_str());
         
         const auto& bucket = buckets[i];
         std::string base_name = "submissions";
         
         if (format == "csv" || format == "all") {
+            DCC_DEBUG(Collator, "Exporting CSV for checker %zu", i + 1);
             export_csv(bucket, checker_dir + "/" + base_name + ".csv");
         }
         if (format == "html" || format == "all") {
+            DCC_DEBUG(Collator, "Exporting HTML for checker %zu", i + 1);
             export_html(bucket, checker_dir + "/" + base_name + ".html", i + 1);
         }
         if (format == "pdf" || format == "all") {
+            DCC_DEBUG(Collator, "Exporting PDF for checker %zu", i + 1);
             export_pdf(bucket, checker_dir + "/" + base_name + ".pdf", i + 1);
         }
         
@@ -226,7 +296,11 @@ void Collator::run(const std::string& input_dir,
     }
     
     // Write manifest
+    DCC_DEBUG(Collator, "Writing manifest");
     write_manifest(buckets, output_dir);
+    
+    DCC_INFO(Collator, "Collation complete: %zu submissions distributed to %zu checkers", 
+             submissions.size(), buckets.size());
 }
 
 } // namespace dcc

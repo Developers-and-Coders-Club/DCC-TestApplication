@@ -1,4 +1,5 @@
 #include "crypto.h"
+#include "debug.h"
 #include <openssl/evp.h>
 #include <openssl/rand.h>
 #include <openssl/kdf.h>
@@ -84,56 +85,92 @@ EncryptedBlob EncryptedBlob::loadFromFile(const std::string& path) {
 // --- CryptoEngine Implementation ---
 
 std::vector<uint8_t> CryptoEngine::derive_key(const std::string& password, const std::vector<uint8_t>& salt) {
+    DCC_SCOPED_TIMER_CAT("CryptoEngine::derive_key", Crypto, Debug);
+    DCC_DEBUG(Crypto, "Deriving key: password_len=%zu, salt_len=%zu, iterations=%d", 
+              password.size(), salt.size(), PBKDF2_ITER);
+    
+    DCC_assert_msg(!password.empty(), "Password cannot be empty");
+    DCC_assert_msg(salt.size() == SALT_LEN, "Salt must be 16 bytes");
+    
     std::vector<uint8_t> key(KEY_LEN);
     
     if (PKCS5_PBKDF2_HMAC(password.c_str(), password.size(),
                           salt.data(), salt.size(),
                           PBKDF2_ITER, EVP_sha256(),
                           KEY_LEN, key.data()) != 1) {
+        DCC_ERROR(Crypto, "PKCS5_PBKDF2_HMAC failed");
         throw std::runtime_error("PKCS5_PBKDF2_HMAC failed");
     }
+    DCC_TRACE(Crypto, "Key derived successfully");
     return key;
 }
 
 EncryptedBlob CryptoEngine::encrypt(const std::vector<uint8_t>& plaintext, const std::string& password) {
+    DCC_SCOPED_TIMER_CAT("CryptoEngine::encrypt", Crypto, Debug);
+    DCC_DEBUG(Crypto, "Encrypting: plaintext_size=%zu, password_len=%zu", plaintext.size(), password.size());
+    
+    DCC_assert_msg(!password.empty(), "Password cannot be empty");
+    DCC_assert_msg(!plaintext.empty(), "Plaintext cannot be empty");
+    
     EncryptedBlob blob;
     blob.salt.resize(SALT_LEN);
     blob.iv.resize(IV_LEN);
     blob.tag.resize(TAG_LEN);
     blob.ciphertext.resize(plaintext.size());
 
-    if (RAND_bytes(blob.salt.data(), SALT_LEN) != 1) throw std::runtime_error("RAND_bytes salt failed");
-    if (RAND_bytes(blob.iv.data(), IV_LEN) != 1) throw std::runtime_error("RAND_bytes iv failed");
+    if (RAND_bytes(blob.salt.data(), SALT_LEN) != 1) {
+        DCC_ERROR(Crypto, "RAND_bytes salt failed");
+        throw std::runtime_error("RAND_bytes salt failed");
+    }
+    if (RAND_bytes(blob.iv.data(), IV_LEN) != 1) {
+        DCC_ERROR(Crypto, "RAND_bytes iv failed");
+        throw std::runtime_error("RAND_bytes iv failed");
+    }
 
     auto key = derive_key(password, blob.salt);
 
     EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
-    if (!ctx) throw std::runtime_error("EVP_CIPHER_CTX_new failed");
-    if (EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); throw std::runtime_error("EncryptInit failed"); }
-    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, IV_LEN, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); throw std::runtime_error("SET_IVLEN failed"); }
-    if (EVP_EncryptInit_ex(ctx, nullptr, nullptr, key.data(), blob.iv.data()) != 1) { EVP_CIPHER_CTX_free(ctx); throw std::runtime_error("EncryptInit key/iv failed"); }
+    if (!ctx) {
+        secureClear(key);
+        DCC_ERROR(Crypto, "EVP_CIPHER_CTX_new failed");
+        throw std::runtime_error("EVP_CIPHER_CTX_new failed");
+    }
+    if (EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("EncryptInit failed"); }
+    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, IV_LEN, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("SET_IVLEN failed"); }
+    if (EVP_EncryptInit_ex(ctx, nullptr, nullptr, key.data(), blob.iv.data()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("EncryptInit key/iv failed"); }
 
     int len = 0;
-    if (EVP_EncryptUpdate(ctx, blob.ciphertext.data(), &len, plaintext.data(), plaintext.size()) != 1) { EVP_CIPHER_CTX_free(ctx); throw std::runtime_error("EncryptUpdate failed"); }
+    if (EVP_EncryptUpdate(ctx, blob.ciphertext.data(), &len, plaintext.data(), plaintext.size()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("EncryptUpdate failed"); }
     int ciphertext_len = len;
-    if (EVP_EncryptFinal_ex(ctx, blob.ciphertext.data() + len, &len) != 1) { EVP_CIPHER_CTX_free(ctx); throw std::runtime_error("EncryptFinal failed"); }
+    if (EVP_EncryptFinal_ex(ctx, blob.ciphertext.data() + len, &len) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("EncryptFinal failed"); }
     ciphertext_len += len;
     blob.ciphertext.resize(ciphertext_len);
 
-    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, TAG_LEN, blob.tag.data()) != 1) { EVP_CIPHER_CTX_free(ctx); throw std::runtime_error("GET_TAG failed"); }
+    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, TAG_LEN, blob.tag.data()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("GET_TAG failed"); }
     EVP_CIPHER_CTX_free(ctx);
     
     // Clear key from memory
     secureClear(key);
+    DCC_DEBUG(Crypto, "Encryption complete: ciphertext=%zu bytes", blob.ciphertext.size());
     return blob;
 }
 
 std::vector<uint8_t> CryptoEngine::decrypt(const EncryptedBlob& blob, const std::string& password) {
+    DCC_SCOPED_TIMER_CAT("CryptoEngine::decrypt", Crypto, Debug);
+    DCC_DEBUG(Crypto, "Decrypting: ciphertext=%zu bytes, password_len=%zu", 
+              blob.ciphertext.size(), password.size());
+    
+    DCC_assert_msg(!password.empty(), "Password cannot be empty");
+    DCC_assert_msg(!blob.ciphertext.empty(), "Ciphertext cannot be empty");
+    DCC_assert_msg(blob.salt.size() == SALT_LEN, "Invalid salt size");
+    DCC_assert_msg(blob.iv.size() == IV_LEN, "Invalid IV size");
+    DCC_assert_msg(blob.tag.size() == TAG_LEN, "Invalid tag size");
+    
     auto key = derive_key(password, blob.salt);
     std::vector<uint8_t> plaintext(blob.ciphertext.size());
 
     EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
-    if (!ctx) { secureClear(key); throw std::runtime_error("EVP_CIPHER_CTX_new failed"); }
+    if (!ctx) { secureClear(key); DCC_ERROR(Crypto, "EVP_CIPHER_CTX_new failed"); throw std::runtime_error("EVP_CIPHER_CTX_new failed"); }
     if (EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("DecryptInit failed"); }
     if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, IV_LEN, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("SET_IVLEN failed"); }
     if (EVP_DecryptInit_ex(ctx, nullptr, nullptr, key.data(), blob.iv.data()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("DecryptInit key/iv failed"); }
@@ -142,12 +179,13 @@ std::vector<uint8_t> CryptoEngine::decrypt(const EncryptedBlob& blob, const std:
     if (EVP_DecryptUpdate(ctx, plaintext.data(), &len, blob.ciphertext.data(), blob.ciphertext.size()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("DecryptUpdate failed"); }
     int plaintext_len = len;
     if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, TAG_LEN, (void*)blob.tag.data()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("SET_TAG failed"); }
-    if (EVP_DecryptFinal_ex(ctx, plaintext.data() + len, &len) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("DecryptFinal failed (auth tag mismatch)"); }
+    if (EVP_DecryptFinal_ex(ctx, plaintext.data() + len, &len) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); DCC_ERROR(Crypto, "DecryptFinal failed (auth tag mismatch)"); throw std::runtime_error("DecryptFinal failed (auth tag mismatch)"); }
     plaintext_len += len;
     plaintext.resize(plaintext_len);
     EVP_CIPHER_CTX_free(ctx);
     
     secureClear(key);
+    DCC_DEBUG(Crypto, "Decryption complete: plaintext=%zu bytes", plaintext.size());
     return plaintext;
 }
 
@@ -164,16 +202,35 @@ std::string CryptoEngine::decryptSubmission(const EncryptedBlob& blob, const std
 // --- File Encryption/Decryption (Streaming) ---
 
 void CryptoEngine::encryptFile(const std::string& input_path, const std::string& output_path, const std::string& password) {
+    DCC_SCOPED_TIMER_CAT("CryptoEngine::encryptFile", Crypto, Info);
+    DCC_INFO(Crypto, "Encrypting file: %s -> %s", input_path.c_str(), output_path.c_str());
+    
+    DCC_assert_msg(!input_path.empty(), "Input path cannot be empty");
+    DCC_assert_msg(!output_path.empty(), "Output path cannot be empty");
+    DCC_assert_msg(!password.empty(), "Password cannot be empty");
+    
     std::ifstream ifs(input_path, std::ios::binary);
-    if (!ifs) throw std::runtime_error("encryptFile: cannot open input " + input_path);
+    if (!ifs) {
+        DCC_ERROR(Crypto, "Cannot open input file: %s", input_path.c_str());
+        throw std::runtime_error("encryptFile: cannot open input " + input_path);
+    }
     
     std::ofstream ofs(output_path, std::ios::binary);
-    if (!ofs) throw std::runtime_error("encryptFile: cannot open output " + output_path);
+    if (!ofs) {
+        DCC_ERROR(Crypto, "Cannot open output file: %s", output_path.c_str());
+        throw std::runtime_error("encryptFile: cannot open output " + output_path);
+    }
     
     // Generate salt and IV
     std::vector<uint8_t> salt(SALT_LEN), iv(IV_LEN);
-    if (RAND_bytes(salt.data(), SALT_LEN) != 1) throw std::runtime_error("RAND_bytes salt failed");
-    if (RAND_bytes(iv.data(), IV_LEN) != 1) throw std::runtime_error("RAND_bytes iv failed");
+    if (RAND_bytes(salt.data(), SALT_LEN) != 1) {
+        DCC_ERROR(Crypto, "RAND_bytes salt failed");
+        throw std::runtime_error("RAND_bytes salt failed");
+    }
+    if (RAND_bytes(iv.data(), IV_LEN) != 1) {
+        DCC_ERROR(Crypto, "RAND_bytes iv failed");
+        throw std::runtime_error("RAND_bytes iv failed");
+    }
     
     auto key = derive_key(password, salt);
     
@@ -187,13 +244,14 @@ void CryptoEngine::encryptFile(const std::string& input_path, const std::string&
     ofs.write(reinterpret_cast<const char*>(iv.data()), IV_LEN);
     
     EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
-    if (!ctx) { secureClear(key); throw std::runtime_error("EVP_CIPHER_CTX_new failed"); }
+    if (!ctx) { secureClear(key); DCC_ERROR(Crypto, "EVP_CIPHER_CTX_new failed"); throw std::runtime_error("EVP_CIPHER_CTX_new failed"); }
     if (EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("EncryptInit failed"); }
     if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, IV_LEN, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("SET_IVLEN failed"); }
     if (EVP_EncryptInit_ex(ctx, nullptr, nullptr, key.data(), iv.data()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("EncryptInit key/iv failed"); }
     
     std::vector<uint8_t> in_buf(CHUNK_SIZE);
     std::vector<uint8_t> out_buf(CHUNK_SIZE + 16); // extra space for GCM
+    size_t total_bytes = 0;
     
     while (ifs) {
         ifs.read(reinterpret_cast<char*>(in_buf.data()), CHUNK_SIZE);
@@ -202,10 +260,11 @@ void CryptoEngine::encryptFile(const std::string& input_path, const std::string&
         
         int out_len = 0;
         if (EVP_EncryptUpdate(ctx, out_buf.data(), &out_len, in_buf.data(), read_bytes) != 1) {
-            EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("EncryptUpdate failed");
+            EVP_CIPHER_CTX_free(ctx); secureClear(key); DCC_ERROR(Crypto, "EncryptUpdate failed"); throw std::runtime_error("EncryptUpdate failed");
         }
         ofs.write(reinterpret_cast<const char*>(out_buf.data()), out_len);
         if (!ofs) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("Write failed"); }
+        total_bytes += read_bytes;
     }
     
     // Finalize
@@ -226,14 +285,28 @@ void CryptoEngine::encryptFile(const std::string& input_path, const std::string&
     secureClear(key);
     secureClear(salt);
     secureClear(iv);
+    DCC_INFO(Crypto, "File encrypted: %zu bytes written", total_bytes);
 }
 
 void CryptoEngine::decryptFile(const std::string& input_path, const std::string& output_path, const std::string& password) {
+    DCC_SCOPED_TIMER_CAT("CryptoEngine::decryptFile", Crypto, Info);
+    DCC_INFO(Crypto, "Decrypting file: %s -> %s", input_path.c_str(), output_path.c_str());
+    
+    DCC_assert_msg(!input_path.empty(), "Input path cannot be empty");
+    DCC_assert_msg(!output_path.empty(), "Output path cannot be empty");
+    DCC_assert_msg(!password.empty(), "Password cannot be empty");
+    
     std::ifstream ifs(input_path, std::ios::binary);
-    if (!ifs) throw std::runtime_error("decryptFile: cannot open input " + input_path);
+    if (!ifs) {
+        DCC_ERROR(Crypto, "Cannot open input file: %s", input_path.c_str());
+        throw std::runtime_error("decryptFile: cannot open input " + input_path);
+    }
     
     std::ofstream ofs(output_path, std::ios::binary);
-    if (!ofs) throw std::runtime_error("decryptFile: cannot open output " + output_path);
+    if (!ofs) {
+        DCC_ERROR(Crypto, "Cannot open output file: %s", output_path.c_str());
+        throw std::runtime_error("decryptFile: cannot open output " + output_path);
+    }
     
     // Read header
     auto read_u32 = [&ifs]() -> uint32_t {
@@ -244,11 +317,13 @@ void CryptoEngine::decryptFile(const std::string& input_path, const std::string&
     };
     
     uint32_t salt_len = read_u32();
+    DCC_assert_msg(salt_len == SALT_LEN, "Invalid salt length in file");
     if (salt_len != SALT_LEN) throw std::runtime_error("decryptFile: invalid salt length");
     std::vector<uint8_t> salt(salt_len);
     ifs.read(reinterpret_cast<char*>(salt.data()), salt_len);
     
     uint32_t iv_len = read_u32();
+    DCC_assert_msg(iv_len == IV_LEN, "Invalid IV length in file");
     if (iv_len != IV_LEN) throw std::runtime_error("decryptFile: invalid IV length");
     std::vector<uint8_t> iv(iv_len);
     ifs.read(reinterpret_cast<char*>(iv.data()), iv_len);
@@ -258,16 +333,19 @@ void CryptoEngine::decryptFile(const std::string& input_path, const std::string&
     size_t file_size = ifs.tellg();
     
     size_t header_size = 4 + salt_len + 4 + iv_len; // salt_len + salt + iv_len + iv
+    DCC_assert_msg(file_size >= header_size + 4 + TAG_LEN, "File too small for encrypted content");
     if (file_size < header_size + 4 + TAG_LEN) throw std::runtime_error("decryptFile: file too small");
     
     // Read tag from end
     ifs.seekg(file_size - 4 - TAG_LEN);
     uint32_t tag_len = read_u32();
+    DCC_assert_msg(tag_len == TAG_LEN, "Invalid tag length at end of file");
     if (tag_len != TAG_LEN) throw std::runtime_error("decryptFile: invalid tag length at end");
     std::vector<uint8_t> tag(TAG_LEN);
     ifs.read(reinterpret_cast<char*>(tag.data()), TAG_LEN);
     
     size_t ciphertext_size = file_size - header_size - 4 - TAG_LEN;
+    DCC_DEBUG(Crypto, "Ciphertext size: %zu bytes", ciphertext_size);
     
     // Seek to ciphertext start (after header)
     ifs.seekg(header_size);
@@ -275,18 +353,19 @@ void CryptoEngine::decryptFile(const std::string& input_path, const std::string&
     auto key = derive_key(password, salt);
     
     EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
-    if (!ctx) { secureClear(key); throw std::runtime_error("EVP_CIPHER_CTX_new failed"); }
+    if (!ctx) { secureClear(key); DCC_ERROR(Crypto, "EVP_CIPHER_CTX_new failed"); throw std::runtime_error("EVP_CIPHER_CTX_new failed"); }
     if (EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("DecryptInit failed"); }
     if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, IV_LEN, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("SET_IVLEN failed"); }
     if (EVP_DecryptInit_ex(ctx, nullptr, nullptr, key.data(), iv.data()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("DecryptInit key/iv failed"); }
     
     // Set expected tag
-    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, TAG_LEN, tag.data()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("SET_TAG failed"); }
+    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, TAG_LEN, tag.data()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); DCC_ERROR(Crypto, "SET_TAG failed"); throw std::runtime_error("SET_TAG failed"); }
     
     std::vector<uint8_t> in_buf(CHUNK_SIZE);
     std::vector<uint8_t> out_buf(CHUNK_SIZE);
-    
+    size_t total_bytes = 0;
     size_t remaining = ciphertext_size;
+    
     while (remaining > 0) {
         size_t to_read = std::min(CHUNK_SIZE, remaining);
         ifs.read(reinterpret_cast<char*>(in_buf.data()), to_read);
@@ -295,17 +374,20 @@ void CryptoEngine::decryptFile(const std::string& input_path, const std::string&
         
         int out_len = 0;
         if (EVP_DecryptUpdate(ctx, out_buf.data(), &out_len, in_buf.data(), read_bytes) != 1) {
-            EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("DecryptUpdate failed");
+            EVP_CIPHER_CTX_free(ctx); secureClear(key); DCC_ERROR(Crypto, "DecryptUpdate failed"); throw std::runtime_error("DecryptUpdate failed");
         }
         ofs.write(reinterpret_cast<const char*>(out_buf.data()), out_len);
         if (!ofs) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("Write failed"); }
         remaining -= read_bytes;
+        total_bytes += read_bytes;
     }
     
     // Finalize (will verify tag)
     int final_len = 0;
     if (EVP_DecryptFinal_ex(ctx, out_buf.data(), &final_len) != 1) { 
-        EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("DecryptFinal failed (auth tag mismatch)"); 
+        EVP_CIPHER_CTX_free(ctx); secureClear(key); 
+        DCC_ERROR(Crypto, "DecryptFinal failed (auth tag mismatch)");
+        throw std::runtime_error("DecryptFinal failed (auth tag mismatch)"); 
     }
     ofs.write(reinterpret_cast<const char*>(out_buf.data()), final_len);
     EVP_CIPHER_CTX_free(ctx);
@@ -314,6 +396,7 @@ void CryptoEngine::decryptFile(const std::string& input_path, const std::string&
     secureClear(salt);
     secureClear(iv);
     secureClear(tag);
+    DCC_INFO(Crypto, "File decrypted: %zu bytes written", total_bytes);
 }
 
 // --- Test Vectors ---

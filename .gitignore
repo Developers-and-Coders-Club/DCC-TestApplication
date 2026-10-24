@@ -1,2 +1,72 @@
-env
-build
+# Build directories
+build/
+dist/
+*.egg-info/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+env/
+venv/
+.env/
+ui/env/
+
+# IDE/Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+Makefile
+*.ninja
+compile_commands.json
+.cmake/
+
+# Build artifacts
+*.so
+*.dylib
+*.dll
+*.pyd
+dcc_core*.so
+
+# Test outputs
+*.exam
+test_output/
+*.log
+
+# PyInstaller
+# *.spec
+*.exe
+*.app
+*.dmg
+*.AppImage
+*.deb
+
+# Temporary files
+*.tmp
+*.temp
+tmp/
+
+# OS generated
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# IDE specific
+*.iml
+*.ipr
+*.iws

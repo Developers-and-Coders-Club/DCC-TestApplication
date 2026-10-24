@@ -1,0 +1,26 @@
+# DCC Exam UI Requirements
+# Python dependencies for the UI layer
+
+# Core UI framework
+PyQt6>=6.6.0
+
+# Standard library modules used (no install needed):
+# - argparse
+# - json
+# - os
+# - pathlib
+# - sys
+# - time
+# - uuid
+# - dataclasses
+# - typing
+
+# Note: dcc_core is a C++ extension built via pybind11
+# It is not installed via pip - it's built from the C++ source
+# and made available via PYTHONPATH pointing to the build directory
+
+# Development dependencies (optional)
+# pytest>=7.0.0
+# pytest-qt>=4.2.0
+# black>=23.0.0
+# mypy>=1.0.0

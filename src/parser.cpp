@@ -1,4 +1,5 @@
 #include "parser.h"
+#include "debug.h"
 #include <yaml-cpp/yaml.h>
 #include <fstream>
 #include <sstream>
@@ -9,6 +10,10 @@ namespace dcc {
 // --- Helpers ---
 
 void TestParser::validate_required(const YAML::Node& node, const std::string& key, const std::string& context) {
+    DCC_DEBUG(Parser, "validate_required: context='%s', key='%s'", context.c_str(), key.c_str());
+    DCC_assert_msg(node[key], "Required field missing in YAML");
+    DCC_assert_msg(node[key].IsDefined(), "Required field is null/undefined in YAML");
+    
     if (!node[key]) {
         throw ParseError(context + ": missing required field '" + key + "'");
     }
@@ -170,20 +175,33 @@ Section TestParser::parse_section(const YAML::Node& node, const std::string& con
 // --- Main Parse Function ---
 
 TestPaper TestParser::parse(const std::string& yaml_path) {
+    DCC_SCOPED_TIMER("TestParser::parse");
+    DCC_INFO(Parser, "Parsing YAML file: %s", yaml_path.c_str());
+    
+    DCC_assert_msg(!yaml_path.empty(), "YAML path cannot be empty");
+    
     // Load file
     YAML::Node root;
     try {
         root = YAML::LoadFile(yaml_path);
+        DCC_DEBUG(Parser, "YAML file loaded successfully");
     } catch (const YAML::BadFile& e) {
+        DCC_ERROR(Parser, "Cannot open YAML file: %s", yaml_path.c_str());
         throw ParseError("Cannot open YAML file: " + yaml_path);
     } catch (const YAML::ParserException& e) {
+        DCC_ERROR(Parser, "YAML syntax error: %s", e.what());
         throw ParseError("YAML syntax error: " + std::string(e.what()));
     }
     
+    DCC_assert_msg(root, "YAML file is empty or contains only comments");
+    DCC_assert_msg(root.IsMap(), "Root must be a YAML map");
+    
     if (!root) {
+        DCC_ERROR(Parser, "YAML file is empty or contains only comments");
         throw ParseError("YAML file is empty or contains only comments");
     }
     if (!root.IsMap()) {
+        DCC_ERROR(Parser, "Root must be a YAML map");
         throw ParseError("Root must be a YAML map");
     }
     
@@ -192,6 +210,9 @@ TestPaper TestParser::parse(const std::string& yaml_path) {
     // Required fields
     validate_required(root, "title", "root");
     paper.title = as_string(root, "title", "root");
+    DCC_assert_msg(!paper.title.empty(), "Title cannot be empty");
+    DCC_DEBUG(Parser, "Test title: %s", paper.title.c_str());
+    
     if (paper.title.empty()) {
         throw ParseError("root: 'title' cannot be empty");
     }
@@ -199,12 +220,18 @@ TestPaper TestParser::parse(const std::string& yaml_path) {
     // Optional fields
     paper.description = as_string(root, "description", "root");
     paper.duration_minutes = as_int(root, "duration_minutes", "root", 0);
+    DCC_DEBUG(Parser, "Duration: %d minutes", paper.duration_minutes);
+    DCC_assert_msg(paper.duration_minutes >= 0, "Duration cannot be negative");
+    
     if (paper.duration_minutes < 0) {
         throw ParseError("root: 'duration_minutes' cannot be negative");
     }
     
     // Sections
     validate_required(root, "sections", "root");
+    DCC_assert_msg(root["sections"].IsSequence(), "Sections must be a sequence");
+    DCC_assert_msg(root["sections"].size() > 0, "Test must have at least one section");
+    
     if (!root["sections"].IsSequence()) {
         throw ParseError("root: 'sections' must be a sequence");
     }
@@ -216,9 +243,13 @@ TestPaper TestParser::parse(const std::string& yaml_path) {
     for (size_t i = 0; i < root["sections"].size(); ++i) {
         const auto& sec_node = root["sections"][i];
         std::string sec_context = "root:section[" + std::to_string(i) + "]";
+        DCC_DEBUG(Parser, "Parsing section %zu: %s", i, sec_context.c_str());
         Section section = parse_section(sec_node, sec_context);
         
         // Check for duplicate section names
+        DCC_assert_msg(std::find(seen_section_names.begin(), seen_section_names.end(), section.name) == seen_section_names.end(),
+                       "Duplicate section name");
+        
         if (std::find(seen_section_names.begin(), seen_section_names.end(), section.name) != seen_section_names.end()) {
             throw ParseError("root: duplicate section name '" + section.name + "'");
         }
@@ -232,6 +263,9 @@ TestPaper TestParser::parse(const std::string& yaml_path) {
     for (const auto& sec : paper.sections) {
         total_questions += sec.questions.size();
     }
+    DCC_INFO(Parser, "Parsed test: %zu sections, %zu total questions", paper.sections.size(), total_questions);
+    DCC_assert_msg(total_questions > 0, "Test must have at least one question total");
+    
     if (total_questions == 0) {
         throw ParseError("root: test must have at least one question total");
     }
