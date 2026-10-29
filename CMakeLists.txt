@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(dcc_core VERSION 1.0.0 LANGUAGES CXX)
 
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -139,12 +141,20 @@ target_link_libraries(dcc_core PRIVATE
     OpenSSL::Crypto
 )
 
+if(WIN32)
+    target_link_libraries(dcc_core PRIVATE iphlpapi ws2_32)
+endif()
+
 # Python module naming
 set_target_properties(dcc_core PROPERTIES
     PREFIX ""
     SUFFIX "${PYTHON_MODULE_EXTENSION}"
     OUTPUT_NAME "dcc_core"
 )
+
+if(WIN32)
+    set_target_properties(dcc_core PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+endif()
 
 # Debug-specific target properties
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
