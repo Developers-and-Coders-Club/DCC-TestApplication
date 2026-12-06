@@ -35,6 +35,7 @@ sections:
 title: "Introduction to Biology"
 description: "Midterm examination"
 duration_minutes: 60
+available_from: "2026-12-10T09:00:00"
 
 sections:
   - name: "Multiple Choice"
@@ -90,6 +91,7 @@ sections:
 | `title` | Yes | string | Must be non-empty. |
 | `description` | No | string | Defaults to empty. |
 | `duration_minutes` | No | integer | Defaults to `0`. Must be `>= 0`. The UI uses this value directly as the exam timer, so set a positive number. |
+| `available_from` | No | string | Optional scheduled start time. Format: `YYYY-MM-DDTHH:MM:SS` (local time, no timezone). Example: `2026-12-10T09:00:00`. Test is inaccessible until this time; a fullscreen countdown is shown. Invalid format causes a parse error. |
 | `sections` | Yes | list | Must contain at least one section. |
 
 The root must be a YAML map. An empty file, a file containing only comments, or
@@ -158,3 +160,9 @@ one of the option `id` values.
 - **Indentation matters.** Use spaces (2 per level), never tabs.
 - **Quote prompts and answers** that contain `:`, `#`, or leading/trailing
   spaces to avoid YAML interpretation surprises.
+- **`available_from` uses local machine time.** The scheduled time is interpreted in the
+  test-taker's local timezone. No timezone offset is supported (e.g. `Z` or `+02:00`).
+  The parser validates the calendar date (leap years, month lengths, etc.).
+- **Scheduled tests show a fullscreen countdown.** Before the scheduled time,
+  students see a countdown timer; when it reaches zero, the exam starts automatically.
+  Cancelling returns to the welcome screen.

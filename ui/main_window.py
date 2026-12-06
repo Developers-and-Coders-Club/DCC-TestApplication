@@ -19,6 +19,8 @@ from ui.widgets.network_indicator import NetworkStatusLabel, DCC_CORE_AVAILABLE
 from ui.widgets.student_view import StudentExamView
 from ui.widgets.admin_view import AdminView
 from ui.dialogs.student_info import StudentInfoDialog
+from ui.dialogs.test_countdown import run_test_countdown
+from ui.utils.schedule import parse_available_from, is_available
 
 
 class MainWindow(QMainWindow):
@@ -496,10 +498,13 @@ class MainWindow(QMainWindow):
         # Get exam info for dialog
         exam_title = ""
         exam_duration = 0
+        available_from_str = ""
         if hasattr(self, '_pending_test_paper') and self._pending_test_paper:
             exam_title = getattr(self._pending_test_paper, 'title', '')
             exam_duration = getattr(self._pending_test_paper, 'duration_minutes', 0)
+            available_from_str = getattr(self._pending_test_paper, 'available_from', '')
 
+        # First, show student info dialog
         info = StudentInfoDialog.get_student_info_static(
             exam_title=exam_title,
             exam_duration_minutes=exam_duration,
@@ -509,6 +514,16 @@ class MainWindow(QMainWindow):
         if info is None:
             # User cancelled - stay on welcome page
             return
+        
+        # Then check scheduled availability
+        if available_from_str:
+            scheduled = parse_available_from(available_from_str)
+            if not is_available(scheduled):
+                # Show countdown dialog
+                completed = run_test_countdown(exam_title, scheduled, self)
+                if not completed:
+                    # User cancelled - stay on welcome page
+                    return
         
         # Add start time
         import time

@@ -57,6 +57,7 @@ class TestPaper:
     title: str
     description: str
     duration_minutes: int
+    available_from: str
     sections: List[Section]
     def __repr__(self) -> str: ...
     def __eq__(self, other: object) -> bool: ...

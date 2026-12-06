@@ -30,6 +30,7 @@ struct TestPaper {
     std::string title;
     std::string description;
     int duration_minutes = 0;
+    std::string available_from;  // Optional scheduled start time (local, ISO-like: YYYY-MM-DDTHH:MM:SS)
     std::vector<Section> sections;
 };
 
@@ -49,6 +50,11 @@ private:
     static void parse_options(const YAML::Node& node, Question& q, const std::string& context);
     static Question parse_question(const YAML::Node& node, const std::string& context);
     static Section parse_section(const YAML::Node& node, const std::string& context);
+
+    // available_from validation
+    static bool is_leap_year(int year);
+    static int days_in_month(int year, int month);
+    static bool validate_available_from(const std::string& s);
 };
 
 } // namespace dcc

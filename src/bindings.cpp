@@ -57,7 +57,11 @@ std::string testpaper_repr(const TestPaper& p) {
     size_t total_q = 0;
     for (const auto& sec : p.sections) total_q += sec.questions.size();
     oss << "TestPaper(title='" << p.title << "', sections=" << p.sections.size() 
-        << ", total_questions=" << total_q << ", duration=" << p.duration_minutes << "min)";
+        << ", total_questions=" << total_q << ", duration=" << p.duration_minutes << "min";
+    if (!p.available_from.empty()) {
+        oss << ", available_from='" << p.available_from << "'";
+    }
+    oss << ")";
     return oss.str();
 }
 
@@ -107,6 +111,7 @@ bool section_eq(const Section& a, const Section& b) {
 bool testpaper_eq(const TestPaper& a, const TestPaper& b) {
     if (a.title != b.title || a.description != b.description 
         || a.duration_minutes != b.duration_minutes 
+        || a.available_from != b.available_from
         || a.sections.size() != b.sections.size()) {
         return false;
     }
@@ -221,6 +226,7 @@ PYBIND11_MODULE(dcc_core, m) {
         .def_readwrite("title", &TestPaper::title)
         .def_readwrite("description", &TestPaper::description)
         .def_readwrite("duration_minutes", &TestPaper::duration_minutes)
+        .def_readwrite("available_from", &TestPaper::available_from)
         .def_readwrite("sections", &TestPaper::sections)
         .def("__repr__", &testpaper_repr)
         .def("__eq__", &testpaper_eq)

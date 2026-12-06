@@ -38,6 +38,50 @@ int TestParser::as_int(const YAML::Node& node, const std::string& key, const std
     return node[key].as<int>();
 }
 
+// --- available_from validation ---
+
+bool TestParser::is_leap_year(int year) {
+    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+}
+
+int TestParser::days_in_month(int year, int month) {
+    static const int days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (month == 2 && is_leap_year(year)) return 29;
+    return days[month - 1];
+}
+
+bool TestParser::validate_available_from(const std::string& s) {
+    // Exact format: YYYY-MM-DDTHH:MM:SS (19 chars)
+    if (s.size() != 19) return false;
+    if (s[4] != '-' || s[7] != '-' || s[10] != 'T' || s[13] != ':' || s[16] != ':') return false;
+
+    auto to_int = [&](int start, int len) -> int {
+        int val = 0;
+        for (int i = 0; i < len; ++i) {
+            char c = s[start + i];
+            if (c < '0' || c > '9') return -1;
+            val = val * 10 + (c - '0');
+        }
+        return val;
+    };
+
+    int year  = to_int(0, 4);
+    int month = to_int(5, 2);
+    int day   = to_int(8, 2);
+    int hour  = to_int(11, 2);
+    int min   = to_int(14, 2);
+    int sec   = to_int(17, 2);
+
+    if (year < 1900 || year > 2100) return false;
+    if (month < 1 || month > 12) return false;
+    if (day < 1 || day > days_in_month(year, month)) return false;
+    if (hour < 0 || hour > 23) return false;
+    if (min < 0 || min > 59) return false;
+    if (sec < 0 || sec > 59) return false;
+
+    return true;
+}
+
 void TestParser::parse_options(const YAML::Node& node, Question& q, const std::string& context) {
     if (!node["options"] || !node["options"].IsDefined()) {
         throw ParseError(context + ": MCQ question requires 'options' list");
@@ -225,6 +269,15 @@ TestPaper TestParser::parse(const std::string& yaml_path) {
     
     if (paper.duration_minutes < 0) {
         throw ParseError("root: 'duration_minutes' cannot be negative");
+    }
+
+    // Optional available_from - strict local datetime format: YYYY-MM-DDTHH:MM:SS
+    paper.available_from = as_string(root, "available_from", "root");
+    if (!paper.available_from.empty()) {
+        if (!validate_available_from(paper.available_from)) {
+            throw ParseError("root: 'available_from' must be a valid local date/time in YYYY-MM-DDTHH:MM:SS format");
+        }
+        DCC_DEBUG(Parser, "Available from: %s", paper.available_from.c_str());
     }
     
     // Sections

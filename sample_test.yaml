@@ -2,6 +2,7 @@
 title: "Sample Test"
 description: "Demo test for scaffolding"
 duration_minutes: 60
+available_from: "2026-12-06T21:09:00"  # Uncomment and set to schedule test availability (local time)
 sections:
   - name: "Section A"
     questions:
