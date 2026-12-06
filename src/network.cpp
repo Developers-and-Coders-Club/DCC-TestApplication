@@ -9,7 +9,9 @@
 #if defined(_WIN32)
     #include <winsock2.h>
     #include <windows.h>
+    #include <ws2ipdef.h>
     #include <iphlpapi.h>
+    #include <netioapi.h>
     #pragma comment(lib, "iphlpapi.lib")
 #elif defined(__APPLE__)
     #include <SystemConfiguration/SCNetworkReachability.h>
@@ -77,6 +79,15 @@ bool NetworkMonitor::Impl::check_os_network() {
         if (adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK) continue;
         if (adapter->IfType == IF_TYPE_TUNNEL) continue;
         
+        //retrieve information about a network adapter and check whether it is a physically connected network interface
+        MIB_IF_ROW2 interface_row{};
+        interface_row.InterfaceLuid = adapter->Luid;
+        if (GetIfEntry2(&interface_row) != NO_ERROR ||
+            !interface_row.InterfaceAndOperStatusFlags.HardwareInterface ||
+            interface_row.MediaConnectState != MediaConnectStateConnected) {
+            continue;
+        }
+
         // Check if it has a valid IP address (IPv4 or IPv6)
         for (PIP_ADAPTER_UNICAST_ADDRESS addr = adapter->FirstUnicastAddress; addr != nullptr; addr = addr->Next) {
             if (addr->Address.lpSockaddr->sa_family == AF_INET || 
