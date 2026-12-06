@@ -246,6 +246,9 @@ mypy ui/
 
 **Development usage:**
 ```bash
+# Start from the repository root with the UI virtual environment activated
+python run_app.py --offline
+
 # From source (bypasses network checks for testing)
 DCC_OFFLINE_MODE=1 PYTHONPATH=build:$PYTHONPATH python -m ui.main
 
@@ -263,7 +266,7 @@ DCC_OFFLINE_MODE=1 dcc-exam
 
 ### Test File Format
 
-See `sample_test.yaml` for complete schema. Key requirements:
+See [`TEST_YAML_GUIDE.md`](TEST_YAML_GUIDE.md) for the full schema and `sample_test.yaml` for a working example. Key requirements:
 - All questions must have unique IDs within section
 - MCQ: minimum 2 options, `answer_key` must match an option ID
 - Fill-blank/Short-answer: reject `options` field

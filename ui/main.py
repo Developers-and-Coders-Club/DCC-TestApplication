@@ -6,6 +6,7 @@ Application initialization, argument parsing, and main window creation.
 
 import sys
 import argparse
+import os
 from pathlib import Path
 
 from PyQt6.QtWidgets import QApplication
@@ -73,6 +74,11 @@ def parse_arguments() -> argparse.Namespace:
     
     # General options
     parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Disable network checks for offline development and testing"
+    )
+    parser.add_argument(
         "--version", "-v",
         action="version",
         version="%(prog)s 1.0.0"
@@ -124,6 +130,8 @@ def main() -> int:
     """
     # Parse arguments
     args = parse_arguments()
+    if args.offline:
+        os.environ["DCC_OFFLINE_MODE"] = "1"
     
     # Setup application
     app = setup_application()
