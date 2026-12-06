@@ -72,7 +72,7 @@ class MainWindow(QMainWindow):
 
         self._network_monitor_available = False
         if not DCC_CORE_AVAILABLE:
-            self._set_welcome_network_hint("Network: Unavailable", "unavailable")
+            self._set_welcome_network_hint("Core binaries unavailable.", "unavailable")
             return
 
         # Connect before starting so the initial poll updates the welcome screen.
