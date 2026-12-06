@@ -66,11 +66,23 @@ class MainWindow(QMainWindow):
     def _start_network_monitoring(self) -> None:
         """Start network status monitoring."""
         if self._offline_mode:
+            self._network_monitor_available = True
+            self._set_welcome_network_hint("Network checks disabled (test mode)", "checking")
             return
-        if DCC_CORE_AVAILABLE:
-            self._network_indicator.start_monitoring()
-            # Connect to status changes for continuous monitoring
-            self._network_indicator._monitor_wrapper.status_changed.connect(self._on_network_status_changed)
+
+        self._network_monitor_available = False
+        if not DCC_CORE_AVAILABLE:
+            self._set_welcome_network_hint("Core binaries unavailable.", "unavailable")
+            return
+
+        # Connect before starting so the initial poll updates the welcome screen.
+        monitor = self._network_indicator._monitor_wrapper
+        monitor.status_changed.connect(self._on_network_status_changed)
+        monitor.error_occurred.connect(self._on_network_monitor_error)
+        self._network_monitor_available = self._network_indicator.start_monitoring()
+
+        if not self._network_monitor_available:
+            self._set_welcome_network_hint("Network: Unavailable", "unavailable")
     
     def _stop_network_monitoring(self) -> None:
         """Stop network status monitoring."""
@@ -79,6 +91,7 @@ class MainWindow(QMainWindow):
         if self._network_indicator:
             try:
                 self._network_indicator._monitor_wrapper.status_changed.disconnect(self._on_network_status_changed)
+                self._network_indicator._monitor_wrapper.error_occurred.disconnect(self._on_network_monitor_error)
             except Exception:
                 pass
             self._network_indicator.stop_monitoring()
@@ -87,13 +100,55 @@ class MainWindow(QMainWindow):
         """Handle network status changes during exam."""
         if self._offline_mode:
             return
-        # If we're in student mode and network comes online, show lock dialog
-        if is_online and self._stack.currentIndex() == 1:  # Student mode
-            self._show_exam_network_lock_dialog()
+
+        self._network_monitor_available = True
+        status = "Online — disconnect to start an exam" if is_online else "Offline — ready to start an exam"
+        self._set_welcome_network_hint(f"Network: {status}", "online" if is_online else "offline")
+
+        # Queue the check so a connection detected while the student-info dialog
+        # is closing cannot be missed before the exam page becomes active.
+        if is_online:
+            QTimer.singleShot(0, self._enforce_exam_network_lock)
         elif not is_online and hasattr(self, '_exam_lock_dialog') and self._exam_lock_dialog:
             # Network went offline, close lock dialog if open
             self._exam_lock_dialog.accept()
             self._exam_lock_dialog = None
+
+    def _enforce_exam_network_lock(self) -> None:
+        """Lock an active exam whenever the current network state is online."""
+        if (
+            self._offline_mode
+            or not self._network_monitor_available
+            or self._stack.currentIndex() != 1
+        ):
+            return
+
+        if self._network_indicator.is_online():
+            self._show_exam_network_lock_dialog()
+
+    def _on_network_monitor_error(self, error_message: str) -> None:
+        """Block exam entry when the network state can no longer be verified."""
+        if self._offline_mode:
+            return
+
+        self._network_monitor_available = False
+        self._set_welcome_network_hint("Network: Unavailable", "unavailable")
+
+    def _set_welcome_network_hint(self, text: str, status: str) -> None:
+        """Display the latest network-monitor state on the welcome page."""
+        status_colors = {
+            "online": "#ef4444",      # Network access blocks the exam.
+            "offline": "#22c55e",     # Offline is the safe exam state.
+            "checking": "#f97316",
+            "unavailable": "#ef4444",
+        }
+        self._network_hint.setText(text)
+        self._network_hint.setProperty("network", status)
+        self._network_hint.setStyleSheet(
+            f"color: {status_colors.get(status, '#a0a0b0')}; font-weight: 600;"
+        )
+        self._network_hint.style().unpolish(self._network_hint)
+        self._network_hint.style().polish(self._network_hint)
     
     def _show_exam_network_lock_dialog(self) -> None:
         """Show blocking dialog when network detected during exam."""
@@ -288,7 +343,7 @@ class MainWindow(QMainWindow):
             self._proceed_to_student_mode()
             return
         
-        if not DCC_CORE_AVAILABLE:
+        if not DCC_CORE_AVAILABLE or not self._network_monitor_available:
             self._show_network_unavailable_error()
             return
         
@@ -714,6 +769,9 @@ class MainWindow(QMainWindow):
         """Show student exam view."""
         self._stack.setCurrentIndex(1)
         self.showFullScreen()
+        # Recheck the current state after the exam page is active. This covers a
+        # connection that appeared while file selection or student details were open.
+        QTimer.singleShot(0, self._enforce_exam_network_lock)
     
     def show_admin_mode(self) -> None:
         """Show admin collation view."""

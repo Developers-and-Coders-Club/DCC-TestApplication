@@ -5,6 +5,8 @@ Displays real-time network status (online/offline) using dcc_core.NetworkMonitor
 Emits signals for exam lock/unlock logic.
 """
 
+import time
+
 from PyQt6.QtWidgets import QWidget, QHBoxLayout, QLabel
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QObject
 from PyQt6.QtGui import QIcon, QPixmap, QPainter, QColor
@@ -80,6 +82,8 @@ class NetworkMonitorWrapper(QObject):
             if is_online != self._last_state:
                 self._last_state = is_online
                 message = "Online" if is_online else "Offline"
+                status = "ON" if is_online else "OFF"
+                print(f"[{time.strftime('%H:%M:%S')}] Network: {status}", flush=True)
                 self.status_changed.emit(is_online, message)
         except Exception as e:
             self.error_occurred.emit(f"Network poll error: {e}")
