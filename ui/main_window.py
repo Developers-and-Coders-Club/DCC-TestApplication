@@ -405,7 +405,7 @@ class MainWindow(QMainWindow):
         self._dialog_recheck_btn = QPushButton("Recheck")
         self._dialog_recheck_btn.setProperty("primary", True)
         self._dialog_recheck_btn.setMinimumWidth(120)
-        self._dialog_recheck_btn.clicked.connect(lambda: self._recheck_network(dialog))
+        self._dialog_recheck_btn.clicked.connect(lambda: self._on_dialog_network_action(dialog))
         btn_layout.addStretch()
         btn_layout.addWidget(self._dialog_recheck_btn)
         btn_layout.addStretch()
@@ -422,10 +422,10 @@ class MainWindow(QMainWindow):
         
         dialog.exec()
     
-    def _update_dialog_network_status(self, dialog) -> None:
+    def _update_dialog_network_status(self, dialog) -> bool:
         """Update network status in the blocking dialog."""
         if not self._network_indicator:
-            return
+            return True
         
         is_online = self._network_indicator.is_online()
         
@@ -433,25 +433,28 @@ class MainWindow(QMainWindow):
             self._dialog_status_label.setText("Status: Online ⛔")
             self._dialog_status_label.setProperty("network", "offline")
             self._dialog_recheck_btn.setEnabled(True)
+            self._dialog_recheck_btn.setText("Recheck")
             self._dialog_progress.setProperty("error", True)
+            self._dialog_progress.setProperty("success", False)
         else:
             self._dialog_status_label.setText("Status: Offline ✓")
             self._dialog_status_label.setProperty("network", "online")
             self._dialog_progress.setProperty("error", False)
             self._dialog_progress.setProperty("success", True)
             self._dialog_recheck_btn.setText("Continue")
-            self._dialog_recheck_btn.clicked.disconnect()
-            self._dialog_recheck_btn.clicked.connect(lambda: self._on_dialog_continue(dialog))
         
         # Refresh styling
         self._dialog_status_label.style().unpolish(self._dialog_status_label)
         self._dialog_status_label.style().polish(self._dialog_status_label)
         self._dialog_progress.style().unpolish(self._dialog_progress)
         self._dialog_progress.style().polish(self._dialog_progress)
+        return is_online
     
-    def _recheck_network(self, dialog) -> None:
-        """Manual recheck triggered by user."""
-        self._update_dialog_network_status(dialog)
+    def _on_dialog_network_action(self, dialog) -> None:
+        """Recheck online state or continue only while offline."""
+        if self._update_dialog_network_status(dialog):
+            return
+        self._on_dialog_continue(dialog)
     
     def _on_dialog_continue(self, dialog) -> None:
         """Handle continue button when network is offline."""
