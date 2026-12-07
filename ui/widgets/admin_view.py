@@ -612,7 +612,10 @@ class AdminView(QWidget):
             self._progress_dialog.deleteLater()
             self._progress_dialog = None
         
-        self._collation_worker = None
+        # Use deleteLater to ensure worker is deleted after thread fully stops
+        if self._collation_worker:
+            self._collation_worker.deleteLater()
+            self._collation_worker = None
         
         if success:
             QMessageBox.information(self, "Collation Complete", message)
@@ -865,7 +868,12 @@ class AdminView(QWidget):
         """Clean up on close."""
         if self._collation_worker and self._collation_worker.isRunning():
             self._collation_worker.cancel()
-            self._collation_worker.wait(3000)
+            # Wait for thread to actually finish (generous timeout)
+            self._collation_worker.wait(10000)
+            # Last resort: force terminate if still running
+            if self._collation_worker.isRunning():
+                self._collation_worker.terminate()
+                self._collation_worker.wait(1000)
         if self._progress_dialog:
             self._progress_dialog.deleteLater()
         super().closeEvent(event)

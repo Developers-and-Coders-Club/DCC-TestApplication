@@ -11,8 +11,6 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 
-from ui.utils.styles import COLORS
-
 
 class QuestionWidget(QWidget):
     """Base class for all question widgets."""
@@ -208,7 +206,6 @@ class ShortAnswerWidget(QuestionWidget):
     
     def __init__(self, question_data: dict, parent=None):
         self._answer_key = question_data.get("answer_key", "")  # Reference answer for grading
-        self._max_chars = question_data.get("max_chars", 2000)
         super().__init__(question_data, parent)
     
     def _init_ui(self) -> None:
@@ -238,22 +235,11 @@ class ShortAnswerWidget(QuestionWidget):
         self._answer_text.setStyleSheet("font-size: 14px; padding: 10px;")
         self._answer_text.textChanged.connect(self._on_text_changed)
         
-        # Character counter
-        self._char_counter = QLabel(f"0 / {self._max_chars} characters")
-        self._char_counter.setProperty("muted", True)
-        self._char_counter.setAlignment(Qt.AlignmentFlag.AlignRight)
-        
         layout.addWidget(self._answer_text)
-        layout.addWidget(self._char_counter)
         layout.addStretch()
     
     def _on_text_changed(self) -> None:
         text = self._answer_text.toPlainText()
-        self._char_counter.setText(f"{len(text)} / {self._max_chars} characters")
-        if len(text) > self._max_chars:
-            self._char_counter.setStyleSheet(f"color: {COLORS['accent_red']};")
-        else:
-            self._char_counter.setStyleSheet(f"color: {COLORS['text_muted']};")
         self.answer_changed.emit(self._question_id, text.strip())
     
     def get_answer(self) -> str:

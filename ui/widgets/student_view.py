@@ -251,7 +251,6 @@ class StudentExamView(QWidget):
                 q_data['case_sensitive'] = getattr(question, 'case_sensitive', False)
             elif q_data['type'] == 'short_answer':
                 q_data['answer_key'] = getattr(question, 'answer_key', '')
-                q_data['max_chars'] = getattr(question, 'max_chars', 2000)
             
             widget = create_question_widget(q_data)
             widget.answer_changed.connect(self._on_answer_changed)
