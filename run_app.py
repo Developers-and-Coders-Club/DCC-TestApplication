@@ -1,221 +1,163 @@
-import hashlib
+#!/usr/bin/env python3
+"""Configure, build and run the app on Windows, Linux or macOS.
+
+Usage (from the project root; use python3 on Linux/macOS):
+    python run_app.py              # build + run, with net check (release)
+    python run_app.py --debug      # build + run, offline mode (no net check)
+    python run_app.py --run-only   # skip the build, just launch
+    python run_app.py --build-only # build, don't launch
+    python run_app.py --clean      # delete build/ first, then build + run
+"""
+
+import argparse
 import os
-import runpy
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+IS_WINDOWS = sys.platform == "win32"
+IS_MAC = sys.platform == "darwin"
 
-_DLL_DIRECTORY_HANDLES: list[object] = []
-
-
-def _read_cmake_cache(cache_path: Path) -> dict[str, str]:
-    values = {}
-    if not cache_path.is_file():
-        return values
-
-    for line in cache_path.read_text(encoding="utf-8").splitlines():
-        if not line or line.startswith(("#", "//")) or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        values[key.split(":", 1)[0]] = value
-    return values
+# Windows-only locations
+MINGW = Path(r"C:\ProgramData\mingw64\mingw64")
+CHOCO_BIN = Path(r"C:\ProgramData\chocolatey\bin")
+OPENSSL = MINGW / "opt"
+DLL_DIRS = [OPENSSL / "bin", MINGW / "bin"]
 
 
-def _build_cache_is_reusable(project_root: Path, cache: dict[str, str]) -> bool:
-    if not cache:
-        return True
-
-    source_directory = cache.get("CMAKE_HOME_DIRECTORY")
-    if source_directory:
-        cached_root = os.path.normcase(str(Path(source_directory).resolve()))
-        current_root = os.path.normcase(str(project_root.resolve()))
-        if cached_root != current_root:
-            return False
-
-    for key in (
-        "CMAKE_C_COMPILER",
-        "CMAKE_CXX_COMPILER",
-        "CMAKE_MAKE_PROGRAM",
-        "OPENSSL_ROOT_DIR",
-        "OPENSSL_INCLUDE_DIR",
-        "OPENSSL_CRYPTO_LIBRARY",
-        "OPENSSL_SSL_LIBRARY",
-    ):
-        value = cache.get(key)
-        if not value:
-            continue
-        if value.upper().endswith("-NOTFOUND"):
-            return False
-        path = Path(value)
-        if path.is_absolute() and not path.exists():
-            return False
-
-    return True
+def fail(message):
+    sys.exit(f"\n[ERROR] {message}")
 
 
-def _machine_specific_build_dir(project_root: Path) -> Path:
-    identity = "\0".join(
-        (
-            os.path.normcase(str(project_root.resolve())),
-            os.path.normcase(sys.executable),
+def base_env():
+    env = os.environ.copy()
+    if IS_WINDOWS:
+        env["PATH"] = os.pathsep.join(
+            [str(MINGW / "bin"), str(CHOCO_BIN), env.get("PATH", "")]
         )
-    )
-    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12]
-    return project_root / "build" / f"runtime-{sys.implementation.cache_tag}-{digest}"
+    return env
 
 
-def _relaunch_with_project_python(project_root: Path) -> None:
-    if os.name == "nt":
-        executable = Path("Scripts") / "python.exe"
-    else:
-        executable = Path("bin") / "python"
+def openssl_args(env):
+    """CMake options that tell it where OpenSSL is, per platform."""
+    if IS_WINDOWS:
+        ssl = OPENSSL.as_posix()
+        return [
+            f"-DOPENSSL_ROOT_DIR={ssl}",
+            f"-DOPENSSL_INCLUDE_DIR={ssl}/include",
+            f"-DOPENSSL_CRYPTO_LIBRARY={ssl}/lib/libcrypto.dll.a",
+            f"-DOPENSSL_SSL_LIBRARY={ssl}/lib/libssl.dll.a",
+        ]
 
-    for environment_name in ("env", "venv"):
-        environment_root = project_root / "ui" / environment_name
-        python = environment_root / executable
-        if python.is_file() and Path(sys.prefix).resolve() != environment_root.resolve():
+    # An explicit OPENSSL_ROOT_DIR environment variable wins
+    root = env.get("OPENSSL_ROOT_DIR")
+    if not root and IS_MAC:
+        brew = shutil.which("brew", path=env.get("PATH"))
+        if brew:
             result = subprocess.run(
-                [str(python), str(Path(__file__).resolve()), *sys.argv[1:]]
+                [brew, "--prefix", "openssl@3"], capture_output=True, text=True
             )
-            raise SystemExit(result.returncode)
+            prefix = result.stdout.strip()
+            if result.returncode == 0 and Path(prefix).is_dir():
+                root = prefix
+
+    # On Linux, CMake normally finds the system OpenSSL by itself
+    return [f"-DOPENSSL_ROOT_DIR={root}"] if root else []
 
 
-def _windows_runtime_directories(
-    project_root: Path, cache: dict[str, str]
-) -> list[Path]:
-    directories = []
-
-    def add_directory(path: Path) -> None:
-        if not path.is_absolute():
-            path = project_root / path
-        if path.is_dir():
-            resolved = path.resolve()
-            if resolved not in directories:
-                directories.append(resolved)
-
-    def add_install_root(path: Path) -> None:
-        if path.name.lower() in {"bin", "include", "lib", "lib64"}:
-            path = path.parent
-        add_directory(path / "bin")
-
-    for key in ("OPENSSL_ROOT_DIR", "OPENSSL_DIR"):
-        value = os.environ.get(key) or cache.get(key)
-        if value:
-            add_install_root(Path(value))
-
-    for key in ("OPENSSL_INCLUDE_DIR", "OPENSSL_CRYPTO_LIBRARY", "OPENSSL_SSL_LIBRARY"):
-        value = cache.get(key)
-        if value:
-            path = Path(value)
-            add_install_root(path.parent.parent if path.parent.name.lower() in {"lib", "lib64"} else path)
-
-    for prefix in cache.get("CMAKE_PREFIX_PATH", "").split(";"):
-        if prefix:
-            add_install_root(Path(prefix))
-
-    for key in ("CMAKE_C_COMPILER", "CMAKE_CXX_COMPILER", "CMAKE_MAKE_PROGRAM"):
-        value = cache.get(key)
-        if value:
-            executable_directory = Path(value).parent
-            if executable_directory != Path("."):
-                add_directory(executable_directory)
-
-    return directories
+def run_step(title, command, cwd, env):
+    print(f"\n=== {title} ===", flush=True)
+    result = subprocess.run(command, cwd=cwd, env=env)
+    if result.returncode != 0:
+        fail(f"{title} failed (exit code {result.returncode}).")
 
 
-def _build_environment(runtime_directories: list[Path]) -> dict[str, str]:
-    environment = os.environ.copy()
-    existing_path = environment.get("PATH", "").split(os.pathsep)
-    seen = {os.path.normcase(path) for path in existing_path if path}
-    prepended = []
-    for directory in runtime_directories:
-        value = str(directory)
-        normalized = os.path.normcase(value)
-        if normalized not in seen:
-            prepended.append(value)
-            seen.add(normalized)
-    if prepended:
-        environment["PATH"] = os.pathsep.join([*prepended, *existing_path])
-    return environment
+def build(root, env, clean):
+    if not (root / "CMakeLists.txt").is_file():
+        fail(f"CMakeLists.txt not found in {root}")
+
+    cmake = shutil.which("cmake", path=env.get("PATH"))
+    if not cmake:
+        fail("cmake was not found on PATH.")
+
+    build_dir = root / "build"
+    if clean and build_dir.exists():
+        print(f"Removing {build_dir}")
+        shutil.rmtree(build_dir)
+
+    configure = [cmake, "-B", "build", "-S", "."]
+    # Windows needs Ninja as before; elsewhere use it only if installed
+    if IS_WINDOWS or shutil.which("ninja", path=env.get("PATH")):
+        configure += ["-G", "Ninja"]
+    configure += openssl_args(env)
+
+    run_step("Configuring", configure, root, env)
+    run_step("Building", [cmake, "--build", "build"], root, env)
 
 
-def _build_core(project_root: Path, build_dir: Path, python: str) -> list[Path]:
-    cache_path = build_dir / "CMakeCache.txt"
-    cache = _read_cmake_cache(cache_path)
-    runtime_directories = (
-        _windows_runtime_directories(project_root, cache) if os.name == "nt" else []
+def run_app(root, env, debug):
+    venv = root / "ui" / "venv"
+    if IS_WINDOWS:
+        python = venv / "Scripts" / "python.exe"
+    else:
+        python = venv / "bin" / "python"
+    if not python.is_file():
+        fail(f"Virtual environment Python not found: {python}")
+    if not (root / "build").is_dir():
+        fail("build/ folder not found. Run without --run-only first.")
+
+    app_env = env.copy()
+    app_env["PYTHONPATH"] = os.pathsep.join(
+        p for p in [str(root / "build"), env.get("PYTHONPATH", "")] if p
     )
-    build_environment = _build_environment(runtime_directories)
+    if debug:
+        app_env["DCC_OFFLINE_MODE"] = "1"
+    else:
+        # Don't inherit offline mode left over from an earlier shell session
+        app_env.pop("DCC_OFFLINE_MODE", None)
 
-    configure_command = [
-        "cmake",
-        "-S",
-        str(project_root),
-        "-B",
-        str(build_dir),
-        f"-DPYTHON_EXECUTABLE={python}",
-    ]
-    openssl_root = os.environ.get("OPENSSL_ROOT_DIR")
-    if openssl_root:
-        configure_command.append(f"-DOPENSSL_ROOT_DIR={openssl_root}")
-    if (
-        not cache_path.is_file()
-        and not os.environ.get("CMAKE_GENERATOR")
-        and shutil.which("ninja", path=build_environment.get("PATH"))
-    ):
-        configure_command.extend(["-G", "Ninja"])
-
-    subprocess.run(
-        configure_command,
-        cwd=project_root,
-        env=build_environment,
-        check=True,
+    # os.add_dll_directory exists only on Windows
+    add_dlls = "".join(
+        f"os.add_dll_directory({str(d)!r}); " for d in DLL_DIRS
+    ) if IS_WINDOWS else ""
+    code = (
+        "import os, runpy; "
+        + add_dlls
+        + "runpy.run_module('ui.main', run_name='__main__')"
     )
-
-    cache = _read_cmake_cache(cache_path)
-    runtime_directories = (
-        _windows_runtime_directories(project_root, cache) if os.name == "nt" else []
-    )
-    build_environment = _build_environment(runtime_directories)
-
-    subprocess.run(
-        [
-            "cmake",
-            "--build",
-            str(build_dir),
-            *(["--config", "Debug"] if cache.get("CMAKE_CONFIGURATION_TYPES") else []),
-        ],
-        cwd=project_root,
-        env=build_environment,
-        check=True,
-    )
-    return runtime_directories
+    mode = "debug, offline" if debug else "release"
+    run_step(f"Running app ({mode})", [str(python), "-c", code], root, app_env)
 
 
-def main() -> None:
-    project_root = Path(__file__).resolve().parent
-    _relaunch_with_project_python(project_root)
+def main():
+    parser = argparse.ArgumentParser(description="Build and run the app.")
+    parser.add_argument("--debug", action="store_true",
+                        help="offline mode, skips the net check")
+    parser.add_argument("--root", type=Path,
+                        default=Path(__file__).resolve().parent,
+                        help="project root (default: this script's folder)")
+    parser.add_argument("--clean", action="store_true",
+                        help="delete build/ before building")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--run-only", action="store_true")
+    group.add_argument("--build-only", action="store_true")
+    args = parser.parse_args()
 
-    build_dir = project_root / "build"
-    cache = _read_cmake_cache(build_dir / "CMakeCache.txt")
-    if not _build_cache_is_reusable(project_root, cache):
-        # CMake caches absolute toolchain paths, which are invalid after copying the source folder.
-        build_dir = _machine_specific_build_dir(project_root)
+    if args.clean and args.run_only:
+        parser.error("--clean cannot be used with --run-only")
 
-    runtime_directories = _build_core(project_root, build_dir, sys.executable)
+    root = args.root.resolve()
+    env = base_env()
 
-    if os.name == "nt":
-        for directory in runtime_directories:
-            _DLL_DIRECTORY_HANDLES.append(os.add_dll_directory(str(directory)))
-
-    cache = _read_cmake_cache(build_dir / "CMakeCache.txt")
-    sys.path.insert(0, str(build_dir))
-    if cache.get("CMAKE_CONFIGURATION_TYPES"):
-        sys.path.insert(0, str(build_dir / "Debug"))
-    runpy.run_module("ui.main", run_name="__main__")
+    if not args.run_only:
+        build(root, env, args.clean)
+    if not args.build_only:
+        run_app(root, env, args.debug)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit("\nStopped by user.")
