@@ -322,7 +322,7 @@ class MainWindow(QMainWindow):
         # Admin Mode button
         self._welcome_btn_admin = QPushButton("Admin Mode")
         self._welcome_btn_admin.setMinimumSize(200, 50)
-        self._welcome_btn_admin.setToolTip("Collate and grade submissions")
+        self._welcome_btn_admin.setToolTip("Collate and grade submissions, encrypt/decrypt question papers")
         self._welcome_btn_admin.clicked.connect(self.show_admin_mode)
         
         btn_layout.addWidget(self._welcome_btn_student)
