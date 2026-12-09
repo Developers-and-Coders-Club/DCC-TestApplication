@@ -463,4 +463,124 @@ bool CryptoEngine::constantTimeEqual(const uint8_t* a, const uint8_t* b, size_t 
     return CRYPTO_memcmp(a, b, len) == 0;
 }
 
+// --- In-Memory Decrypt and Parse (streaming format compatible with encryptFile) ---
+
+TestPaper CryptoEngine::decrypt_and_parse(const std::string& enc_path, const std::string& password) {
+    DCC_SCOPED_TIMER_CAT("CryptoEngine::decrypt_and_parse", Crypto, Info);
+    DCC_INFO(Crypto, "Decrypting and parsing: %s", enc_path.c_str());
+    
+    DCC_assert_msg(!enc_path.empty(), "Encrypted file path cannot be empty");
+    DCC_assert_msg(!password.empty(), "Password cannot be empty");
+    
+    std::ifstream ifs(enc_path, std::ios::binary);
+    if (!ifs) {
+        DCC_ERROR(Crypto, "Cannot open input file: %s", enc_path.c_str());
+        throw std::runtime_error("decrypt_and_parse: cannot open input " + enc_path);
+    }
+    
+    // Read header: salt_len(4) + salt + iv_len(4) + iv
+    auto read_u32 = [&ifs]() -> uint32_t {
+        uint32_t v;
+        ifs.read(reinterpret_cast<char*>(&v), 4);
+        if (!ifs) throw std::runtime_error("decrypt_and_parse: truncated header");
+        return v;
+    };
+    
+    uint32_t salt_len = read_u32();
+    DCC_assert_msg(salt_len == SALT_LEN, "Invalid salt length in file");
+    if (salt_len != SALT_LEN) throw std::runtime_error("decrypt_and_parse: invalid salt length");
+    std::vector<uint8_t> salt(salt_len);
+    ifs.read(reinterpret_cast<char*>(salt.data()), salt_len);
+    
+    uint32_t iv_len = read_u32();
+    DCC_assert_msg(iv_len == IV_LEN, "Invalid IV length in file");
+    if (iv_len != IV_LEN) throw std::runtime_error("decrypt_and_parse: invalid IV length");
+    std::vector<uint8_t> iv(iv_len);
+    ifs.read(reinterpret_cast<char*>(iv.data()), iv_len);
+    
+    // Get file size to calculate ciphertext size (file - header - tag_len - tag)
+    ifs.seekg(0, std::ios::end);
+    size_t file_size = ifs.tellg();
+    
+    size_t header_size = 4 + salt_len + 4 + iv_len; // salt_len + salt + iv_len + iv
+    DCC_assert_msg(file_size >= header_size + 4 + TAG_LEN, "File too small for encrypted content");
+    if (file_size < header_size + 4 + TAG_LEN) throw std::runtime_error("decrypt_and_parse: file too small");
+    
+    // Read tag from end
+    ifs.seekg(file_size - 4 - TAG_LEN);
+    uint32_t tag_len = read_u32();
+    DCC_assert_msg(tag_len == TAG_LEN, "Invalid tag length at end of file");
+    if (tag_len != TAG_LEN) throw std::runtime_error("decrypt_and_parse: invalid tag length at end");
+    std::vector<uint8_t> tag(TAG_LEN);
+    ifs.read(reinterpret_cast<char*>(tag.data()), TAG_LEN);
+    
+    size_t ciphertext_size = file_size - header_size - 4 - TAG_LEN;
+    DCC_DEBUG(Crypto, "Ciphertext size: %zu bytes", ciphertext_size);
+    
+    // Seek to ciphertext start (after header)
+    ifs.seekg(header_size);
+    
+    auto key = derive_key(password, salt);
+    
+    EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
+    if (!ctx) { secureClear(key); DCC_ERROR(Crypto, "EVP_CIPHER_CTX_new failed"); throw std::runtime_error("EVP_CIPHER_CTX_new failed"); }
+    if (EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("DecryptInit failed"); }
+    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, IV_LEN, nullptr) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("SET_IVLEN failed"); }
+    if (EVP_DecryptInit_ex(ctx, nullptr, nullptr, key.data(), iv.data()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); throw std::runtime_error("DecryptInit key/iv failed"); }
+    
+    // Set expected tag
+    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, TAG_LEN, tag.data()) != 1) { EVP_CIPHER_CTX_free(ctx); secureClear(key); DCC_ERROR(Crypto, "SET_TAG failed"); throw std::runtime_error("SET_TAG failed"); }
+    
+    // Decrypt directly into memory buffer
+    std::vector<uint8_t> plaintext;
+    plaintext.reserve(ciphertext_size);
+    
+    std::vector<uint8_t> in_buf(CHUNK_SIZE);
+    std::vector<uint8_t> out_buf(CHUNK_SIZE);
+    size_t remaining = ciphertext_size;
+    
+    while (remaining > 0) {
+        size_t to_read = std::min(CHUNK_SIZE, remaining);
+        ifs.read(reinterpret_cast<char*>(in_buf.data()), to_read);
+        std::streamsize read_bytes = ifs.gcount();
+        if (read_bytes <= 0) break;
+        
+        int out_len = 0;
+        if (EVP_DecryptUpdate(ctx, out_buf.data(), &out_len, in_buf.data(), read_bytes) != 1) {
+            EVP_CIPHER_CTX_free(ctx); secureClear(key); secureClear(plaintext); DCC_ERROR(Crypto, "DecryptUpdate failed"); throw std::runtime_error("DecryptUpdate failed");
+        }
+        plaintext.insert(plaintext.end(), out_buf.data(), out_buf.data() + out_len);
+        remaining -= read_bytes;
+    }
+    
+    // Finalize (will verify tag)
+    int final_len = 0;
+    if (EVP_DecryptFinal_ex(ctx, out_buf.data(), &final_len) != 1) { 
+        EVP_CIPHER_CTX_free(ctx); secureClear(key); secureClear(plaintext); 
+        DCC_ERROR(Crypto, "DecryptFinal failed (auth tag mismatch)");
+        throw std::runtime_error("DecryptFinal failed (auth tag mismatch)"); 
+    }
+    plaintext.insert(plaintext.end(), out_buf.data(), out_buf.data() + final_len);
+    EVP_CIPHER_CTX_free(ctx);
+    
+    // Convert to string for YAML parsing
+    std::string yaml_content(plaintext.begin(), plaintext.end());
+    
+    // SECURELY CLEAR plaintext bytes IMMEDIATELY after use
+    secureClear(plaintext);
+    secureClear(key);
+    secureClear(salt);
+    secureClear(iv);
+    secureClear(tag);
+    
+    // Parse YAML from string (in memory, no temp file)
+    TestPaper paper = TestParser::parse_from_string(yaml_content);
+    
+    // Clear the YAML string too
+    secureClear(yaml_content);
+    
+    DCC_INFO(Crypto, "Successfully decrypted and parsed test paper: %s", paper.title.c_str());
+    return paper;
+}
+
 } // namespace dcc

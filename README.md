@@ -7,6 +7,7 @@ A fully offline, cross-platform desktop application designed for secure test-tak
 **DCC Exam** provides a secure examination environment where:
 - **Students** take exams in a network-isolated environment
 - **Administrators** create tests in human-readable YAML format
+- **Question Papers** can be encrypted (`.enc`) for secure distribution to students
 - **Submissions** are encrypted and exported as `.exam` files for offline transfer
 - **Graders** receive distributed, anonymized submissions for manual evaluation
 
@@ -53,6 +54,59 @@ A fully offline, cross-platform desktop application designed for secure test-tak
 | **Crypto** | OpenSSL (AES-256-GCM, PBKDF2) |
 | **Build** | CMake / Ninja |
 | **Packaging** | PyInstaller / NSIS (Win) / create-dmg (macOS) / AppImage (Linux) |
+
+## 🖥️ Admin Mode Tabs
+
+| Tab | Purpose |
+|-----|---------|
+| **Collation** | Decrypt `.exam` submissions, split among checkers, export CSV/HTML/PDF |
+| **Results** | Browse checker folders, preview submission files |
+| **Distribution** | **Encrypt** YAML → `.enc` for students; **Decrypt** for testing |
+| **Settings** | Default checkers, export format, network enforcement, auto-open output |
+
+### Distribution Tab Details
+
+| Action | Description |
+|--------|-------------|
+| **Encrypt Question Paper** | Select `exam.yaml` → enter password → save as `exam.enc` |
+| **Decrypt Question Paper** | Select `exam.enc` → enter password → save as `exam_decrypted.yaml` (for verification) |
+| **Algorithm** | AES-256-GCM + PBKDF2 (100k iterations) — same as submission encryption |
+
+## 🔐 Encrypted Question Paper Distribution
+
+Administrators can encrypt question papers for secure distribution:
+
+| Feature | Description |
+|---------|-------------|
+| **Encrypt YAML** | Convert `exam.yaml` → `exam.enc` using admin-provided password |
+| **Decrypt (testing)** | Verify encryption works by decrypting back to YAML |
+| **In-Memory Decryption** | Students open `.enc` files; decryption + parsing happens in RAM (no temp files) |
+| **Same Algorithm** | Uses identical AES-256-GCM + PBKDF2 as submission encryption |
+| **Streaming Format** | Compatible with `encryptFile`/`decryptFile` for large files |
+
+### Distribution Workflow
+
+```
+Admin                          Student
+─────────────────────────────────────────────────
+1. Create exam.yaml                   
+2. Admin Mode → Distribution tab      
+3. Select YAML + password             
+4. Save as exam.enc  ──────────────►  5. Receive exam.enc (USB)
+                                               6. Student Mode → Select .enc
+                                               7. Enter password
+                                               8. Exam loads (in-memory decrypt)
+```
+
+### Command Line Usage
+
+```bash
+# Start student mode with encrypted exam
+dcc-exam --test-file exam.enc
+
+# Start student mode with plain YAML (also works)
+dcc-exam --test-file exam.yaml
+```
 
 ## 🚀 Quick Start
 
@@ -143,6 +197,7 @@ PYTHONPATH=../build:$PYTHONPATH python -m ui.main
 | **Tamper Resistance** | Authenticated encryption (GCM tag), constant-time comparison |
 | **Offline Operation** | Zero network dependencies after launch |
 | **Physical Transfer** | `.exam` files copied via USB, no network transmission |
+| **In-Memory Decryption** | `.enc` question papers decrypted + parsed in RAM; zero temp files; plaintext zeroed immediately |
 
 ## 🧪 Testing
 
@@ -271,6 +326,14 @@ See [`TEST_YAML_GUIDE.md`](TEST_YAML_GUIDE.md) for the full schema and `sample_t
 - MCQ: minimum 2 options, `answer_key` must match an option ID
 - Fill-blank/Short-answer: reject `options` field
 - Points default to 1, must be positive integer
+
+### Encrypted Exam Files (`.enc` / `.encrypted`)
+
+- Created via **Admin Mode → Distribution tab**
+- Same format as student `.exam` submissions (streaming AES-256-GCM)
+- Students open directly in Student Mode — password prompt appears automatically
+- Decryption + parsing happens **entirely in memory** (no temporary files)
+- Compatible with CLI: `dcc-exam --test-file exam.enc`
 
 ## 🤝 Contributing
 
