@@ -131,7 +131,7 @@ class Collator:
         output_dir: str,
         master_password: str,
         num_checkers: int,
-        format: str = "csv"
+        format: str = "html"
     ) -> None: ...
 
 # --- Exceptions ---

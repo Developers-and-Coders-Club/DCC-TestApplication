@@ -312,7 +312,7 @@ PYBIND11_MODULE(dcc_core, m) {
             py::arg("output_dir"),
             py::arg("master_password"),
             py::arg("num_checkers"),
-            py::arg("format") = "csv");
+            py::arg("format") = "html");
     
     // --- Module-level constants ---
     m.attr("DEFAULT_POLL_INTERVAL_MS") = 2000;
@@ -324,9 +324,9 @@ PYBIND11_MODULE(dcc_core, m) {
     
     // Supported formats
     py::list supported_formats;
-    supported_formats.append("csv");
+
     supported_formats.append("html");
-    supported_formats.append("pdf");
+
     supported_formats.append("all");
     m.attr("SUPPORTED_FORMATS") = supported_formats;
 }

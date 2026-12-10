@@ -295,7 +295,7 @@ class AdminView(QWidget):
         
         # Export format
         self._format_combo = QComboBox()
-        self._format_combo.addItems(["All (CSV + HTML + PDF)", "CSV Only", "HTML Only", "PDF Only"])
+        self._format_combo.addItems([ "HTML Only"])
         self._format_combo.setMinimumHeight(40)
         output_layout.addRow("Export Format:", self._format_combo)
         
@@ -545,7 +545,7 @@ class AdminView(QWidget):
         
         # Default export format
         self._default_format_combo = QComboBox()
-        self._default_format_combo.addItems(["All (CSV + HTML + PDF)", "CSV Only", "HTML Only", "PDF Only"])
+        self._default_format_combo.addItems(["HTML Only"])
         self._default_format_combo.setMinimumHeight(40)
         general_layout.addRow("Default Export Format:", self._default_format_combo)
         
@@ -895,10 +895,7 @@ class AdminView(QWidget):
         
         # Create worker thread
         format_map = {
-            0: "all",
-            1: "csv",
-            2: "html",
-            3: "pdf"
+            0: "html"
         }
         
         self._collation_worker = CollationWorker(
@@ -1112,12 +1109,6 @@ class AdminView(QWidget):
                 with open(file_path, 'r') as f:
                     data = json.load(f)
                 self._preview_pane.setPlainText(json.dumps(data, indent=2))
-            elif file_path.endswith('.csv'):
-                with open(file_path, 'r') as f:
-                    lines = f.readlines()[:100]  # Limit to 100 lines
-                self._preview_pane.setPlainText(''.join(lines))
-                if len(lines) == 100:
-                    self._preview_pane.append("\n... (truncated)")
             elif file_path.endswith('.html'):
                 with open(file_path, 'r') as f:
                     content = f.read()[:5000]  # Limit to 5KB
@@ -1178,7 +1169,7 @@ class AdminView(QWidget):
         if num_checkers:
             self._checkers_spin.setValue(num_checkers)
         if export_format:
-            format_reverse = {"all": 0, "csv": 1, "html": 2, "pdf": 3}
+            format_reverse = {"html": 0, "all": 0}
             if export_format in format_reverse:
                 self._format_combo.setCurrentIndex(format_reverse[export_format])
     

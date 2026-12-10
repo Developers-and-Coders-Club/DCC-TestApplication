@@ -88,7 +88,7 @@ def verify_output(output_dir: str, expected_submissions: int, expected_checkers:
         folder = checker.get('folder', '')
         checker_path = os.path.join(output_dir, folder)
         
-        for ext in ['.csv', '.html', '.pdf']:
+        for ext in [ '.html']:
             filepath = os.path.join(checker_path, f'submissions{ext}')
             if not os.path.exists(filepath):
                 print(f'  FAIL: missing {filepath}')
@@ -113,7 +113,7 @@ def test_admin_collation():
     password = 'testpass123'
     num_checkers = 2
     num_submissions = 5
-    export_format = 'all'
+    export_format = 'html'
     
     input_dir = tempfile.mkdtemp(prefix='admin_test_input_')
     output_dir = tempfile.mkdtemp(prefix='admin_test_output_')
