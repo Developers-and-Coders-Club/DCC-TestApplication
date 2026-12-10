@@ -120,25 +120,7 @@ static std::vector<std::vector<ParsedSubmission>> split_into_buckets(
     return buckets;
 }
 
-static void export_csv(const std::vector<ParsedSubmission>& subs, const std::string& out_path) {
-    DCC_DEBUG(Collator, "Exporting CSV: %s (%zu submissions)", out_path.c_str(), subs.size());
-    DCC_assert_msg(!out_path.empty(), "Output path cannot be empty");
-    
-    std::ofstream ofs(out_path);
-    DCC_assert_msg(ofs.is_open(), "Failed to open CSV output file");
-    if (!ofs) throw std::runtime_error("export_csv: cannot open " + out_path);
-    
-    ofs << "student_name,student_id,test_title,answers_json,submitted_at\n";
-    for (const auto& ps : subs) {
-        const auto& s = ps.submission;
-        // Escape quotes in answers_json for CSV
-        std::string escaped_answers = s.answers_json;
-        std::replace(escaped_answers.begin(), escaped_answers.end(), '"', '\'');
-        ofs << s.student_name << ',' << s.student_id << ',' << s.test_title << ','
-            << '"' << escaped_answers << '"' << ',' << s.submitted_at << '\n';
-    }
-    DCC_DEBUG(Collator, "CSV export complete: %s", out_path.c_str());
-}
+
 
 static void export_html(const std::vector<ParsedSubmission>& subs, const std::string& out_path, int checker_num) {
     std::ofstream ofs(out_path);
@@ -172,26 +154,6 @@ static void export_html(const std::vector<ParsedSubmission>& subs, const std::st
     ofs << "</table>\n</body>\n</html>\n";
 }
 
-static void export_pdf(const std::vector<ParsedSubmission>& subs, const std::string& out_path, int checker_num) {
-    // For PDF, we'll generate a simple HTML and note that external tool needed
-    // In production, you'd use a library like wkhtmltopdf or libharu
-    std::string html_path = out_path.substr(0, out_path.size() - 4) + ".html";
-    export_html(subs, html_path, checker_num);
-    
-    // Create a simple text-based PDF placeholder
-    std::ofstream ofs(out_path);
-    ofs << "%PDF-1.4\n";
-    ofs << "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
-    ofs << "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n";
-    ofs << "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] ";
-    ofs << "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n";
-    ofs << "4 0 obj\n<< /Length 44 >>\nstream\nBT /F1 12 Tf 72 720 Td (Checker " << checker_num;
-    ofs << " - " << subs.size() << " submissions) Tj ET\nendstream\nendobj\n";
-    ofs << "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n";
-    ofs << "xref\n0 6\n0000000000 65535 f \n0000000010 00000 n \n0000000060 00000 n \n";
-    ofs << "0000000117 00000 n \n0000000225 00000 n \n0000000320 00000 n \n";
-    ofs << "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n400\n%%EOF\n";
-}
 
 static void write_manifest(const std::vector<std::vector<ParsedSubmission>>& buckets, 
                            const std::string& output_dir) {
@@ -275,17 +237,12 @@ void Collator::run(const std::string& input_dir,
         const auto& bucket = buckets[i];
         std::string base_name = "submissions";
         
-        if (format == "csv" || format == "all") {
-            DCC_DEBUG(Collator, "Exporting CSV for checker %zu", i + 1);
-            export_csv(bucket, checker_dir + "/" + base_name + ".csv");
-        }
         if (format == "html" || format == "all") {
             DCC_DEBUG(Collator, "Exporting HTML for checker %zu", i + 1);
             export_html(bucket, checker_dir + "/" + base_name + ".html", i + 1);
-        }
-        if (format == "pdf" || format == "all") {
-            DCC_DEBUG(Collator, "Exporting PDF for checker %zu", i + 1);
-            export_pdf(bucket, checker_dir + "/" + base_name + ".pdf", i + 1);
+        } else {
+            DCC_ERROR(Collator, "Unsupported export format: %s", format.c_str());
+            throw std::runtime_error("Unsupported export format: " + format + " (only 'html' is supported)");
         }
         
         // Also save raw JSON for each submission

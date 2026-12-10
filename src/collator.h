@@ -20,7 +20,7 @@ public:
                     const std::string& output_dir,
                     const std::string& master_password,
                     int num_checkers,
-                    const std::string& format = "csv"); // "csv", "html", "pdf"
+                    const std::string& format = "html"); //  "html"
 };
 
 } // namespace dcc

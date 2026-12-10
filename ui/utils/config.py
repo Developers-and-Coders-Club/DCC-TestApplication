@@ -34,7 +34,7 @@ class AppConfig:
     
     # Admin settings
     default_checker_count: int = 3
-    default_export_format: str = "all"  # "csv", "html", "pdf", "all"
+    default_export_format: str = "html"  # "html"
     
     # Network monitor
     network_poll_interval_ms: int = 2000
