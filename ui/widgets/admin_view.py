@@ -295,7 +295,7 @@ class AdminView(QWidget):
         
         # Export format
         self._format_combo = QComboBox()
-        self._format_combo.addItems([ "HTML Only"])
+        self._format_combo.addItems(["HTML Only"])
         self._format_combo.setMinimumHeight(40)
         output_layout.addRow("Export Format:", self._format_combo)
         
@@ -893,17 +893,14 @@ class AdminView(QWidget):
         self._progress_dialog.setMinimumWidth(400)
         self._progress_dialog.setMinimumHeight(30)
         
-        # Create worker thread
-        format_map = {
-            0: "html"
-        }
+        
         
         self._collation_worker = CollationWorker(
             input_dir=self._input_folder_edit.text(),
             output_dir=self._output_folder_edit.text(),
             master_password=self._master_password_edit.text(),
             num_checkers=self._checkers_spin.value(),
-            export_format=format_map[self._format_combo.currentIndex()]
+            export_format = "html"
         )
         
         self._collation_worker.progress_updated.connect(self._on_collation_progress)
@@ -1168,10 +1165,8 @@ class AdminView(QWidget):
             self._output_folder_edit.setText(output_dir)
         if num_checkers:
             self._checkers_spin.setValue(num_checkers)
-        if export_format:
-            format_reverse = {"html": 0, "all": 0}
-            if export_format in format_reverse:
-                self._format_combo.setCurrentIndex(format_reverse[export_format])
+        if export_format in ("html", "all"):
+            self._format_combo.setCurrentIndex(0)
     
     def closeEvent(self, event) -> None:
         """Clean up on close."""
