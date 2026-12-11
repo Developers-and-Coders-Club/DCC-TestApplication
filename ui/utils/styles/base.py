@@ -4,6 +4,7 @@ Base stylesheet components for DCC Exam UI.
 Modular QSS stylesheet building blocks.
 """
 
+from pathlib import Path
 from .colors import COLORS, ACCENT_VARIANTS
 
 
@@ -340,17 +341,15 @@ QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {{
 }}
 
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{
-    image: none;
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-bottom: 5px solid {_c("text_secondary")};
+    image: url("{Path(__file__).resolve().with_name('spin-up.svg').as_posix()}");
+    width: 12px;
+    height: 8px;
 }}
 
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{
-    image: none;
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-top: 5px solid {_c("text_secondary")};
+    image: url("{Path(__file__).resolve().with_name('spin-down.svg').as_posix()}");
+    width: 12px;
+    height: 8px;
 }}
 """
 
