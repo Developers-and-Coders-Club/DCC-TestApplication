@@ -125,6 +125,8 @@ add_library(dcc_core SHARED
     src/network.cpp
     src/crypto.cpp
     src/collator.cpp
+    src/html_templates.cpp
+    src/utils.cpp
     src/bindings.cpp
 )
 
@@ -192,6 +194,20 @@ elseif(DCC_ASSERT_BEHAVIOR STREQUAL "Continue")
 elseif(DCC_ASSERT_BEHAVIOR STREQUAL "Throw")
     target_compile_definitions(dcc_core PRIVATE DCC_ASSERT_BEHAVIOR_THROW=1)
 endif()
+
+# Template directory for HTML export
+set(DCC_TEMPLATE_DIR "${CMAKE_SOURCE_DIR}/src/templates")
+target_compile_definitions(dcc_core PRIVATE DCC_TEMPLATE_DIR="${DCC_TEMPLATE_DIR}")
+
+# Copy templates to build directory for runtime access
+file(COPY "${CMAKE_SOURCE_DIR}/src/templates"
+     DESTINATION "${CMAKE_BINARY_DIR}"
+     FILES_MATCHING PATTERN "*.template" PATTERN "*.css")
+
+# Also copy to install directory
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/src/templates"
+        DESTINATION "templates"
+        FILES_MATCHING PATTERN "*.template" PATTERN "*.css")
 
 # Install target (for pip wheel / PyInstaller)
 install(TARGETS dcc_core

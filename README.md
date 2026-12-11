@@ -21,26 +21,26 @@ A fully offline, cross-platform desktop application designed for secure test-tak
 │  │   Exam View │  │  Collation  │  │  (Info/     │              │
 │  │             │  │             │  │   Submit)   │              │
 │  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘              │
-│         │                │                │                      │
-│         └────────────────┼────────────────┘                      │
-│                          ▼                                       │
-│              ┌─────────────────────┐                             │
-│              │   dcc_core (C++)    │ ◄── pybind11 bindings       │
-│              │  ┌───────────────┐  │                             │
+│         │                │                │                     │
+│         └────────────────┼────────────────┘                     │
+│                          ▼                                      │
+│              ┌─────────────────────┐                            │
+│              │   dcc_core (C++)    │ ◄── pybind11 bindings      │
+│              │  ┌───────────────┐  │                            │
 │              │  │ Test Parser   │  │  • YAML parsing            │
 │              │  │ (MCQ, Fill,   │  │  • Schema validation       │
-│              │  │  Short Answer)│  │                             │
-│              │  ├───────────────┤  │                             │
+│              │  │  Short Answer)│  │                            │
+│              │  ├───────────────┤  │                            │
 │              │  │ Network       │  │  • OS-level network check  │
 │              │  │ Monitor       │  │  • Linux/Windows/macOS     │
-│              │  ├───────────────┤  │                             │
+│              │  ├───────────────┤  │                            │
 │              │  │ Crypto Engine │  │  • AES-256-GCM + PBKDF2    │
 │              │  │               │  │  • encrypt/decrypt files   │
-│              │  ├───────────────┤  │                             │
+│              │  ├───────────────┤  │                            │
 │              │  │ Collator      │  │  • Decrypt + shuffle +     │
 │              │  │               │  │    split + export (CSV/    │
 │              │  └───────────────┘  │    HTML/PDF)               │
-│              └─────────────────────┘                             │
+│              └─────────────────────┘                            │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -231,14 +231,6 @@ test = dcc_core.TestParser.parse('sample_test.yaml')
 
 ## 📦 Building Distributables
 
-### Python Wheel
-
-```bash
-pip wheel . -w dist/
-pip install dist/dcc_exam-1.0.0-py3-none-any.whl
-dcc-exam --help
-```
-
 ### Standalone Executables (PyInstaller)
 
 ```bash
@@ -247,7 +239,7 @@ pyinstaller dcc.spec --clean
 # Output: dist/dcc-exam (onefile) or dist/dcc-exam/ (onedir)
 ```
 
-### Platform Installers
+<!-- ### Platform Installers
 
 | Platform | Tool | Output |
 |----------|------|--------|
@@ -256,7 +248,7 @@ pyinstaller dcc.spec --clean
 | Linux | linuxdeploy | `dcc-exam.AppImage` |
 | Linux | dpkg-deb | `dcc-exam_1.0.0_amd64.deb` |
 
-See `milestones.md` tasks 11-13 for detailed packaging steps.
+See `milestones.md` tasks 11-13 for detailed packaging steps. -->
 
 ## 🛠️ Development
 
@@ -346,7 +338,6 @@ See [`TEST_YAML_GUIDE.md`](TEST_YAML_GUIDE.md) for the full schema and `sample_t
 ## 📞 Support
 
 - **Issues**: GitHub Issues
-- **Documentation**: See `milestones.md` and `UI_milestones.md`
 - **Architecture Decisions**: Check C++ headers for API documentation
 
 ---
