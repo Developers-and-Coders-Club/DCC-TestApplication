@@ -28,13 +28,14 @@ class CollationWorker(QThread):
     file_status = pyqtSignal(str, bool, str)  # filename, success, error_message
     
     def __init__(self, input_dir: str, output_dir: str, master_password: str, 
-                 num_checkers: int, export_format: str):
+                 num_checkers: int, export_format: str, test_paper_path: str = ""):
         super().__init__()
         self._input_dir = input_dir
         self._output_dir = output_dir
         self._master_password = master_password
         self._num_checkers = num_checkers
         self._export_format = export_format
+        self._test_paper_path = test_paper_path
         self._cancelled = False
     
     def cancel(self):
@@ -71,7 +72,8 @@ class CollationWorker(QThread):
                 output_dir=self._output_dir,
                 master_password=self._master_password,
                 num_checkers=self._num_checkers,
-                format=self._export_format
+                format=self._export_format,
+                test_paper_path=self._test_paper_path
             )
             
             if self._cancelled:
@@ -125,10 +127,12 @@ class AdminView(QWidget):
         
         # Create tabs
         self._collation_tab = self._create_collation_tab()
+        self._distribution_tab = self._create_distribution_tab()
         self._results_tab = self._create_results_tab()
         self._settings_tab = self._create_settings_tab()
         
         self._tab_widget.addTab(self._collation_tab, "Collation")
+        self._tab_widget.addTab(self._distribution_tab, "Distribution")
         self._tab_widget.addTab(self._results_tab, "Results")
         self._tab_widget.addTab(self._settings_tab, "Settings")
         
@@ -286,18 +290,48 @@ class AdminView(QWidget):
         # Number of checkers
         self._checkers_spin = QSpinBox()
         self._checkers_spin.setRange(1, 2**31 - 1)
-        self._checkers_spin.setValue(3)
+        self._checkers_spin.setValue(1)
         self._checkers_spin.setMinimumHeight(40)
         self._checkers_spin.setToolTip("Number of human checkers to divide submissions among")
         output_layout.addRow("Number of Checkers:", self._checkers_spin)
         
         # Export format
         self._format_combo = QComboBox()
-        self._format_combo.addItems(["All (CSV + HTML + PDF)", "CSV Only", "HTML Only", "PDF Only"])
+        self._format_combo.addItems(["HTML Only"])
         self._format_combo.setMinimumHeight(40)
         output_layout.addRow("Export Format:", self._format_combo)
         
         layout.addWidget(output_group)
+        
+        # Test Paper for Detailed HTML Export (Required)
+        test_paper_group = QGroupBox("Test Paper for Grading (Required)")
+        test_paper_group.setProperty("card", True)
+        test_paper_layout = QFormLayout(test_paper_group)
+        test_paper_layout.setSpacing(12)
+        test_paper_layout.setContentsMargins(16, 16, 16, 16)
+        
+        # Test paper YAML file picker
+        test_paper_layout_row = QHBoxLayout()
+        self._test_paper_edit = QLineEdit()
+        self._test_paper_edit.setPlaceholderText("Select question paper YAML for detailed HTML with questions, answers, and scoring...")
+        self._test_paper_edit.setReadOnly(True)
+        test_paper_layout_row.addWidget(self._test_paper_edit, 1)
+        
+        self._btn_browse_test_paper = QPushButton("Browse...")
+        self._btn_browse_test_paper.setMinimumWidth(100)
+        self._btn_browse_test_paper.clicked.connect(self._browse_test_paper)
+        test_paper_layout_row.addWidget(self._btn_browse_test_paper)
+        
+        test_paper_layout.addRow("Question Paper (YAML):", test_paper_layout_row)
+        
+        # Hint label
+        test_paper_hint = QLabel("Required: Provides question text, answer keys, and auto-grading in HTML output. Enables per-student HTML files with scoring inputs.")
+        test_paper_hint.setProperty("muted", True)
+        test_paper_hint.setWordWrap(True)
+        test_paper_hint.setStyleSheet("font-size: 11px;")
+        test_paper_layout.addRow("", test_paper_hint)
+        
+        layout.addWidget(test_paper_group)
         
         # Action buttons
         btn_layout = QHBoxLayout()
@@ -317,6 +351,152 @@ class AdminView(QWidget):
         btn_layout.addWidget(self._btn_start_collation)
         
         layout.addLayout(btn_layout)
+        layout.addStretch()
+        
+        return tab
+
+    def _create_distribution_tab(self) -> QWidget:
+        """Create the distribution tab for encrypting/decrypting question papers."""
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(20)
+        
+        # === Encrypt Question Paper Section ===
+        encrypt_group = QGroupBox("Encrypt Question Paper")
+        encrypt_group.setProperty("card", True)
+        encrypt_layout = QFormLayout(encrypt_group)
+        encrypt_layout.setSpacing(12)
+        encrypt_layout.setContentsMargins(16, 16, 16, 16)
+        
+        # Input YAML file picker
+        encrypt_input_layout = QHBoxLayout()
+        self._encrypt_input_edit = QLineEdit()
+        self._encrypt_input_edit.setPlaceholderText("Select question paper YAML file...")
+        self._encrypt_input_edit.setReadOnly(True)
+        encrypt_input_layout.addWidget(self._encrypt_input_edit, 1)
+        
+        self._btn_browse_encrypt_input = QPushButton("Browse...")
+        self._btn_browse_encrypt_input.setMinimumWidth(100)
+        self._btn_browse_encrypt_input.clicked.connect(self._browse_encrypt_input)
+        encrypt_input_layout.addWidget(self._btn_browse_encrypt_input)
+        
+        encrypt_layout.addRow("Question Paper (YAML):", encrypt_input_layout)
+        
+        # Encryption password
+        self._encrypt_password_edit = QLineEdit()
+        self._encrypt_password_edit.setPlaceholderText("Enter password to encrypt the question paper...")
+        self._encrypt_password_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        self._encrypt_password_edit.setMinimumHeight(40)
+        encrypt_layout.addRow("Encryption Password:", self._encrypt_password_edit)
+        
+        # Show password checkbox
+        self._chk_show_encrypt_password = QCheckBox("Show password")
+        self._chk_show_encrypt_password.toggled.connect(self._toggle_encrypt_password_visibility)
+        encrypt_layout.addRow("", self._chk_show_encrypt_password)
+        
+        # Output file picker
+        encrypt_output_layout = QHBoxLayout()
+        self._encrypt_output_edit = QLineEdit()
+        self._encrypt_output_edit.setPlaceholderText("Select output location for encrypted file...")
+        self._encrypt_output_edit.setReadOnly(True)
+        encrypt_output_layout.addWidget(self._encrypt_output_edit, 1)
+        
+        self._btn_browse_encrypt_output = QPushButton("Browse...")
+        self._btn_browse_encrypt_output.setMinimumWidth(100)
+        self._btn_browse_encrypt_output.clicked.connect(self._browse_encrypt_output)
+        encrypt_output_layout.addWidget(self._btn_browse_encrypt_output)
+        
+        encrypt_layout.addRow("Output File (.enc):", encrypt_output_layout)
+        
+        # Encrypt button
+        encrypt_btn_layout = QHBoxLayout()
+        encrypt_btn_layout.addStretch()
+        
+        self._btn_encrypt = QPushButton("Encrypt & Save")
+        self._btn_encrypt.setProperty("primary", True)
+        self._btn_encrypt.setMinimumSize(160, 44)
+        self._btn_encrypt.clicked.connect(self._encrypt_question_paper)
+        encrypt_btn_layout.addWidget(self._btn_encrypt)
+        
+        encrypt_layout.addRow("", encrypt_btn_layout)
+        
+        # Status label
+        self._encrypt_status_label = QLabel("")
+        self._encrypt_status_label.setProperty("muted", True)
+        self._encrypt_status_label.setWordWrap(True)
+        self._encrypt_status_label.setStyleSheet("font-size: 11px;")
+        encrypt_layout.addRow("", self._encrypt_status_label)
+        
+        layout.addWidget(encrypt_group)
+        
+        # === Decrypt Question Paper Section ===
+        decrypt_group = QGroupBox("Decrypt Question Paper (for testing)")
+        decrypt_group.setProperty("card", True)
+        decrypt_layout = QFormLayout(decrypt_group)
+        decrypt_layout.setSpacing(12)
+        decrypt_layout.setContentsMargins(16, 16, 16, 16)
+        
+        # Input encrypted file picker
+        decrypt_input_layout = QHBoxLayout()
+        self._decrypt_input_edit = QLineEdit()
+        self._decrypt_input_edit.setPlaceholderText("Select encrypted question paper (.enc)...")
+        self._decrypt_input_edit.setReadOnly(True)
+        decrypt_input_layout.addWidget(self._decrypt_input_edit, 1)
+        
+        self._btn_browse_decrypt_input = QPushButton("Browse...")
+        self._btn_browse_decrypt_input.setMinimumWidth(100)
+        self._btn_browse_decrypt_input.clicked.connect(self._browse_decrypt_input)
+        decrypt_input_layout.addWidget(self._btn_browse_decrypt_input)
+        
+        decrypt_layout.addRow("Encrypted File:", decrypt_input_layout)
+        
+        # Decryption password
+        self._decrypt_password_edit = QLineEdit()
+        self._decrypt_password_edit.setPlaceholderText("Enter password to decrypt...")
+        self._decrypt_password_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        self._decrypt_password_edit.setMinimumHeight(40)
+        decrypt_layout.addRow("Decryption Password:", self._decrypt_password_edit)
+        
+        # Show password checkbox
+        self._chk_show_decrypt_password = QCheckBox("Show password")
+        self._chk_show_decrypt_password.toggled.connect(self._toggle_decrypt_password_visibility)
+        decrypt_layout.addRow("", self._chk_show_decrypt_password)
+        
+        # Output file picker
+        decrypt_output_layout = QHBoxLayout()
+        self._decrypt_output_edit = QLineEdit()
+        self._decrypt_output_edit.setPlaceholderText("Select output location for decrypted YAML...")
+        self._decrypt_output_edit.setReadOnly(True)
+        decrypt_output_layout.addWidget(self._decrypt_output_edit, 1)
+        
+        self._btn_browse_decrypt_output = QPushButton("Browse...")
+        self._btn_browse_decrypt_output.setMinimumWidth(100)
+        self._btn_browse_decrypt_output.clicked.connect(self._browse_decrypt_output)
+        decrypt_output_layout.addWidget(self._btn_browse_decrypt_output)
+        
+        decrypt_layout.addRow("Output File (.yaml):", decrypt_output_layout)
+        
+        # Decrypt button
+        decrypt_btn_layout = QHBoxLayout()
+        decrypt_btn_layout.addStretch()
+        
+        self._btn_decrypt = QPushButton("Decrypt & Save")
+        self._btn_decrypt.setProperty("primary", True)
+        self._btn_decrypt.setMinimumSize(160, 44)
+        self._btn_decrypt.clicked.connect(self._decrypt_question_paper)
+        decrypt_btn_layout.addWidget(self._btn_decrypt)
+        
+        decrypt_layout.addRow("", decrypt_btn_layout)
+        
+        # Status label
+        self._decrypt_status_label = QLabel("")
+        self._decrypt_status_label.setProperty("muted", True)
+        self._decrypt_status_label.setWordWrap(True)
+        self._decrypt_status_label.setStyleSheet("font-size: 11px;")
+        decrypt_layout.addRow("", self._decrypt_status_label)
+        
+        layout.addWidget(decrypt_group)
         layout.addStretch()
         
         return tab
@@ -397,7 +577,7 @@ class AdminView(QWidget):
         
         # Default export format
         self._default_format_combo = QComboBox()
-        self._default_format_combo.addItems(["All (CSV + HTML + PDF)", "CSV Only", "HTML Only", "PDF Only"])
+        self._default_format_combo.addItems(["HTML Only"])
         self._default_format_combo.setMinimumHeight(40)
         general_layout.addRow("Default Export Format:", self._default_format_combo)
         
@@ -446,7 +626,7 @@ class AdminView(QWidget):
     
     def _on_tab_changed(self, index: int) -> None:
         """Handle tab change."""
-        tab_names = ["Collation", "Results", "Settings"]
+        tab_names = ["Collation", "Distribution", "Results", "Settings"]
         self._status_label.setText(f"Viewing: {tab_names[index]}")
     
     def _browse_input_folder(self) -> None:
@@ -517,12 +697,192 @@ class AdminView(QWidget):
         else:
             self._master_password_edit.setEchoMode(QLineEdit.EchoMode.Password)
     
+    def _browse_test_paper(self) -> None:
+        """Browse for question paper YAML file for detailed HTML export."""
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Select Question Paper YAML", "", "YAML Files (*.yaml *.yml)"
+        )
+        if file_path:
+            self._test_paper_edit.setText(file_path)
+            self._status_label.setText(f"Test paper selected: {file_path}")
+    
+    # --- Distribution Tab Event Handlers ---
+    
+    def _browse_encrypt_input(self) -> None:
+        """Browse for question paper YAML file to encrypt."""
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Select Question Paper", "", "YAML Files (*.yaml *.yml)"
+        )
+        if file_path:
+            self._encrypt_input_edit.setText(file_path)
+            # Auto-suggest output filename
+            import os
+            base = os.path.splitext(file_path)[0]
+            if not self._encrypt_output_edit.text():
+                self._encrypt_output_edit.setText(base + ".enc")
+            self._encrypt_status_label.setText("")
+    
+    def _browse_encrypt_output(self) -> None:
+        """Browse for output encrypted file location."""
+        file_path, _ = QFileDialog.getSaveFileName(
+            self, "Save Encrypted File", "", "Encrypted Files (*.enc *.encrypted)"
+        )
+        if file_path:
+            self._encrypt_output_edit.setText(file_path)
+            self._encrypt_status_label.setText("")
+    
+    def _toggle_encrypt_password_visibility(self, checked: bool) -> None:
+        """Toggle encrypt password field visibility."""
+        if checked:
+            self._encrypt_password_edit.setEchoMode(QLineEdit.EchoMode.Normal)
+        else:
+            self._encrypt_password_edit.setEchoMode(QLineEdit.EchoMode.Password)
+    
+    def _browse_decrypt_input(self) -> None:
+        """Browse for encrypted file to decrypt."""
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Select Encrypted File", "", "Encrypted Files (*.enc *.encrypted)"
+        )
+        if file_path:
+            self._decrypt_input_edit.setText(file_path)
+            # Auto-suggest output filename
+            import os
+            base = os.path.splitext(file_path)[0]
+            if base.endswith('.enc'):
+                base = base[:-4]
+            if not self._decrypt_output_edit.text():
+                self._decrypt_output_edit.setText(base + "_decrypted.yaml")
+            self._decrypt_status_label.setText("")
+    
+    def _browse_decrypt_output(self) -> None:
+        """Browse for output decrypted YAML file location."""
+        file_path, _ = QFileDialog.getSaveFileName(
+            self, "Save Decrypted File", "", "YAML Files (*.yaml *.yml)"
+        )
+        if file_path:
+            self._decrypt_output_edit.setText(file_path)
+            self._decrypt_status_label.setText("")
+    
+    def _toggle_decrypt_password_visibility(self, checked: bool) -> None:
+        """Toggle decrypt password field visibility."""
+        if checked:
+            self._decrypt_password_edit.setEchoMode(QLineEdit.EchoMode.Normal)
+        else:
+            self._decrypt_password_edit.setEchoMode(QLineEdit.EchoMode.Password)
+    
+    def _encrypt_question_paper(self) -> None:
+        """Encrypt the question paper YAML file."""
+        # Validate inputs
+        input_path = self._encrypt_input_edit.text().strip()
+        password = self._encrypt_password_edit.text()
+        output_path = self._encrypt_output_edit.text().strip()
+        
+        if not input_path:
+            self._encrypt_status_label.setText("Error: Please select a question paper YAML file")
+            self._encrypt_status_label.setStyleSheet("color: #ef4444; font-size: 11px;")
+            return
+        
+        if not password:
+            self._encrypt_status_label.setText("Error: Please enter an encryption password")
+            self._encrypt_status_label.setStyleSheet("color: #ef4444; font-size: 11px;")
+            return
+        
+        if not output_path:
+            self._encrypt_status_label.setText("Error: Please select an output file location")
+            self._encrypt_status_label.setStyleSheet("color: #ef4444; font-size: 11px;")
+            return
+        
+        import os
+        if not os.path.exists(input_path):
+            self._encrypt_status_label.setText("Error: Input file does not exist")
+            self._encrypt_status_label.setStyleSheet("color: #ef4444; font-size: 11px;")
+            return
+        
+        # Disable button during encryption
+        self._btn_encrypt.setEnabled(False)
+        self._btn_encrypt.setText("Encrypting...")
+        self._encrypt_status_label.setText("Encrypting...")
+        self._encrypt_status_label.setStyleSheet("color: #f97316; font-size: 11px;")
+        
+        try:
+            import dcc_core
+            dcc_core.CryptoEngine.encrypt_file(input_path, output_path, password)
+            
+            # Success
+            file_size = os.path.getsize(output_path)
+            size_str = self._format_file_size(file_size)
+            self._encrypt_status_label.setText(
+                f"Success! Encrypted file saved: {output_path} ({size_str})"
+            )
+            self._encrypt_status_label.setStyleSheet("color: #22c55e; font-size: 11px;")
+            
+        except Exception as e:
+            self._encrypt_status_label.setText(f"Error: {str(e)}")
+            self._encrypt_status_label.setStyleSheet("color: #ef4444; font-size: 11px;")
+        finally:
+            self._btn_encrypt.setEnabled(True)
+            self._btn_encrypt.setText("Encrypt & Save")
+    
+    def _decrypt_question_paper(self) -> None:
+        """Decrypt the encrypted question paper file."""
+        # Validate inputs
+        input_path = self._decrypt_input_edit.text().strip()
+        password = self._decrypt_password_edit.text()
+        output_path = self._decrypt_output_edit.text().strip()
+        
+        if not input_path:
+            self._decrypt_status_label.setText("Error: Please select an encrypted file")
+            self._decrypt_status_label.setStyleSheet("color: #ef4444; font-size: 11px;")
+            return
+        
+        if not password:
+            self._decrypt_status_label.setText("Error: Please enter a decryption password")
+            self._decrypt_status_label.setStyleSheet("color: #ef4444; font-size: 11px;")
+            return
+        
+        if not output_path:
+            self._decrypt_status_label.setText("Error: Please select an output file location")
+            self._decrypt_status_label.setStyleSheet("color: #ef4444; font-size: 11px;")
+            return
+        
+        import os
+        if not os.path.exists(input_path):
+            self._decrypt_status_label.setText("Error: Input file does not exist")
+            self._decrypt_status_label.setStyleSheet("color: #ef4444; font-size: 11px;")
+            return
+        
+        # Disable button during decryption
+        self._btn_decrypt.setEnabled(False)
+        self._btn_decrypt.setText("Decrypting...")
+        self._decrypt_status_label.setText("Decrypting...")
+        self._decrypt_status_label.setStyleSheet("color: #f97316; font-size: 11px;")
+        
+        try:
+            import dcc_core
+            dcc_core.CryptoEngine.decrypt_file(input_path, output_path, password)
+            
+            # Success
+            file_size = os.path.getsize(output_path)
+            size_str = self._format_file_size(file_size)
+            self._decrypt_status_label.setText(
+                f"Success! Decrypted file saved: {output_path} ({size_str})"
+            )
+            self._decrypt_status_label.setStyleSheet("color: #22c55e; font-size: 11px;")
+            
+        except Exception as e:
+            self._decrypt_status_label.setText(f"Error: {str(e)}")
+            self._decrypt_status_label.setStyleSheet("color: #ef4444; font-size: 11px;")
+        finally:
+            self._btn_decrypt.setEnabled(True)
+            self._btn_decrypt.setText("Decrypt & Save")
+    
     def _clear_form(self) -> None:
         """Clear the collation form."""
         self._input_folder_edit.clear()
         self._output_folder_edit.clear()
         self._master_password_edit.clear()
-        self._checkers_spin.setValue(3)
+        self._test_paper_edit.clear()
+        self._checkers_spin.setValue(1)
         self._format_combo.setCurrentIndex(0)
         self._exam_files_list.clear()
         self._status_label.setText("Form cleared")
@@ -554,6 +914,14 @@ class AdminView(QWidget):
         if not exam_files:
             return False, "No .exam files found in input folder"
         
+        # Validate test paper (required for grading)
+        test_paper_path = self._test_paper_edit.text().strip()
+        if not test_paper_path:
+            return False, "Please select a question paper YAML file for grading"
+        
+        if not os.path.exists(test_paper_path):
+            return False, "Selected question paper YAML file does not exist"
+        
         return True, ""
     
     def _start_collation(self) -> None:
@@ -575,20 +943,15 @@ class AdminView(QWidget):
         self._progress_dialog.setMinimumWidth(400)
         self._progress_dialog.setMinimumHeight(30)
         
-        # Create worker thread
-        format_map = {
-            0: "all",
-            1: "csv",
-            2: "html",
-            3: "pdf"
-        }
+        
         
         self._collation_worker = CollationWorker(
             input_dir=self._input_folder_edit.text(),
             output_dir=self._output_folder_edit.text(),
             master_password=self._master_password_edit.text(),
             num_checkers=self._checkers_spin.value(),
-            export_format=format_map[self._format_combo.currentIndex()]
+            export_format="html",
+            test_paper_path=self._test_paper_edit.text().strip()
         )
         
         self._collation_worker.progress_updated.connect(self._on_collation_progress)
@@ -624,8 +987,8 @@ class AdminView(QWidget):
             # Update results tab
             self._populate_results_tree(result_data)
             
-            # Switch to results tab
-            self._tab_widget.setCurrentIndex(1)
+            # Switch to results tab (index 2 after adding Distribution tab)
+            self._tab_widget.setCurrentIndex(2)
             
             # Auto-open output folder if enabled
             if self._chk_auto_open.isChecked():
@@ -794,12 +1157,6 @@ class AdminView(QWidget):
                 with open(file_path, 'r') as f:
                     data = json.load(f)
                 self._preview_pane.setPlainText(json.dumps(data, indent=2))
-            elif file_path.endswith('.csv'):
-                with open(file_path, 'r') as f:
-                    lines = f.readlines()[:100]  # Limit to 100 lines
-                self._preview_pane.setPlainText(''.join(lines))
-                if len(lines) == 100:
-                    self._preview_pane.append("\n... (truncated)")
             elif file_path.endswith('.html'):
                 with open(file_path, 'r') as f:
                     content = f.read()[:5000]  # Limit to 5KB
@@ -851,7 +1208,8 @@ class AdminView(QWidget):
     # --- Public API ---
     
     def set_collation_params(self, input_dir: str = None, output_dir: str = None, 
-                             num_checkers: int = None, export_format: str = None) -> None:
+                             num_checkers: int = None, export_format: str = None,
+                             test_paper_path: str = None) -> None:
         """Pre-fill collation parameters (called from MainWindow)."""
         if input_dir:
             self._input_folder_edit.setText(input_dir)
@@ -859,10 +1217,10 @@ class AdminView(QWidget):
             self._output_folder_edit.setText(output_dir)
         if num_checkers:
             self._checkers_spin.setValue(num_checkers)
-        if export_format:
-            format_reverse = {"all": 0, "csv": 1, "html": 2, "pdf": 3}
-            if export_format in format_reverse:
-                self._format_combo.setCurrentIndex(format_reverse[export_format])
+        if export_format in ("html", "all"):
+            self._format_combo.setCurrentIndex(0)
+        if test_paper_path:
+            self._test_paper_edit.setText(test_paper_path)
     
     def closeEvent(self, event) -> None:
         """Clean up on close."""

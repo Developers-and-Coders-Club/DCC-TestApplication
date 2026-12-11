@@ -88,7 +88,7 @@ def verify_output(output_dir: str, expected_submissions: int, expected_checkers:
         folder = checker.get('folder', '')
         checker_path = os.path.join(output_dir, folder)
         
-        for ext in ['.csv', '.html', '.pdf']:
+        for ext in [ '.html']:
             filepath = os.path.join(checker_path, f'submissions{ext}')
             if not os.path.exists(filepath):
                 print(f'  FAIL: missing {filepath}')
@@ -113,7 +113,7 @@ def test_admin_collation():
     password = 'testpass123'
     num_checkers = 2
     num_submissions = 5
-    export_format = 'all'
+    export_format = 'html'
     
     input_dir = tempfile.mkdtemp(prefix='admin_test_input_')
     output_dir = tempfile.mkdtemp(prefix='admin_test_output_')
@@ -162,6 +162,146 @@ def test_admin_collation():
         shutil.rmtree(output_dir, ignore_errors=True)
 
 
+def test_question_paper_encrypt_decrypt():
+    """Test encrypt/decrypt question paper functionality."""
+    password = 'testpass123'
+    
+    # Create a test YAML file
+    import tempfile
+    import os
+    import yaml
+    
+    test_yaml_content = """title: "Test Exam"
+description: "Test exam for encryption"
+duration_minutes: 60
+sections:
+  - name: "Section A"
+    questions:
+      - id: "q1"
+        type: "mcq"
+        prompt: "What is 2+2?"
+        answer_key: "a"
+        options:
+          - id: "a"
+            text: "4"
+          - id: "b"
+            text: "5"
+      - id: "q2"
+        type: "fill_blank"
+        prompt: "The capital of France is ___."
+        answer_key: "Paris"
+"""
+    
+    temp_dir = tempfile.mkdtemp(prefix='qpaper_test_')
+    try:
+        yaml_path = os.path.join(temp_dir, 'test_exam.yaml')
+        enc_path = os.path.join(temp_dir, 'test_exam.enc')
+        dec_path = os.path.join(temp_dir, 'test_exam_decrypted.yaml')
+        
+        # Write test YAML
+        with open(yaml_path, 'w') as f:
+            f.write(test_yaml_content)
+        
+        print(f'\n[1/3] Created test YAML: {yaml_path}')
+        
+        # Encrypt
+        print('\n[2/3] Encrypting...')
+        dcc_core.CryptoEngine.encrypt_file(yaml_path, enc_path, password)
+        print(f'  Encrypted to: {enc_path} ({os.path.getsize(enc_path)} bytes)')
+        
+        # Decrypt
+        print('\n[3/3] Decrypting...')
+        dcc_core.CryptoEngine.decrypt_file(enc_path, dec_path, password)
+        print(f'  Decrypted to: {dec_path} ({os.path.getsize(dec_path)} bytes)')
+        
+        # Verify content matches
+        with open(dec_path, 'r') as f:
+            decrypted_content = f.read()
+        
+        if decrypted_content.strip() == test_yaml_content.strip():
+            print('\n✓ Content matches original!')
+            return True
+        else:
+            print('\n✗ Content mismatch!')
+            print('Original:')
+            print(test_yaml_content)
+            print('Decrypted:')
+            print(decrypted_content)
+            return False
+            
+    except Exception as e:
+        print(f'\n[ERROR] {e}')
+        import traceback
+        traceback.print_exc()
+        return False
+    finally:
+        import shutil
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+def test_wrong_password():
+    """Test that wrong password fails decryption."""
+    password = 'correctpass'
+    wrong_password = 'wrongpass'
+    
+    import tempfile
+    import os
+    
+    test_content = "title: Test\nduration_minutes: 30"
+    
+    temp_dir = tempfile.mkdtemp(prefix='qpaper_wrongpass_')
+    try:
+        yaml_path = os.path.join(temp_dir, 'test.yaml')
+        enc_path = os.path.join(temp_dir, 'test.enc')
+        dec_path = os.path.join(temp_dir, 'test_dec.yaml')
+        
+        with open(yaml_path, 'w') as f:
+            f.write(test_content)
+        
+        dcc_core.CryptoEngine.encrypt_file(yaml_path, enc_path, password)
+        
+        # Try to decrypt with wrong password
+        try:
+            dcc_core.CryptoEngine.decrypt_file(enc_path, dec_path, wrong_password)
+            print('\n✗ Wrong password should have failed!')
+            return False
+        except Exception as e:
+            print(f'\n✓ Wrong password correctly rejected: {type(e).__name__}')
+            return True
+            
+    except Exception as e:
+        print(f'\n[ERROR] {e}')
+        import traceback
+        traceback.print_exc()
+        return False
+    finally:
+        import shutil
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 if __name__ == '__main__':
+    print("=" * 60)
+    print("Running Admin E2E Tests")
+    print("=" * 60)
+    
+    # Run original collation test
     success = test_admin_collation()
-    sys.exit(0 if success else 1)
+    
+    print("\n" + "=" * 60)
+    print("Running Question Paper Encrypt/Decrypt Tests")
+    print("=" * 60)
+    
+    # Run encrypt/decrypt tests
+    success2 = test_question_paper_encrypt_decrypt()
+    success3 = test_wrong_password()
+    
+    overall_success = success and success2 and success3
+    
+    print("\n" + "=" * 60)
+    if overall_success:
+        print("ALL TESTS PASSED")
+    else:
+        print("SOME TESTS FAILED")
+    print("=" * 60)
+    
+    sys.exit(0 if overall_success else 1)

@@ -247,7 +247,8 @@ PYBIND11_MODULE(dcc_core, m) {
     
     // --- TestParser ---
     py::class_<TestParser>(m, "TestParser")
-        .def_static("parse", &TestParser::parse, py::arg("yaml_path"));
+        .def_static("parse", &TestParser::parse, py::arg("yaml_path"))
+        .def_static("parse_from_string", &TestParser::parse_from_string, py::arg("yaml_content"));
     
     // --- NetworkMonitor ---
     py::class_<NetworkMonitor>(m, "NetworkMonitor")
@@ -298,6 +299,7 @@ PYBIND11_MODULE(dcc_core, m) {
         .def_static("decrypt_submission", &CryptoEngine::decryptSubmission, py::arg("blob"), py::arg("password"))
         .def_static("encrypt_file", &CryptoEngine::encryptFile, py::arg("input_path"), py::arg("output_path"), py::arg("password"))
         .def_static("decrypt_file", &CryptoEngine::decryptFile, py::arg("input_path"), py::arg("output_path"), py::arg("password"))
+        .def_static("decrypt_and_parse", &CryptoEngine::decrypt_and_parse, py::arg("enc_path"), py::arg("password"))
         .def_static("constant_time_equal", [](const std::vector<uint8_t>& a, const std::vector<uint8_t>& b) {
             return CryptoEngine::constantTimeEqual(a, b);
         }, py::arg("a"), py::arg("b"))
@@ -310,7 +312,8 @@ PYBIND11_MODULE(dcc_core, m) {
             py::arg("output_dir"),
             py::arg("master_password"),
             py::arg("num_checkers"),
-            py::arg("format") = "csv");
+            py::arg("format") = "html",
+            py::arg("test_paper_path") = "");
     
     // --- Module-level constants ---
     m.attr("DEFAULT_POLL_INTERVAL_MS") = 2000;
@@ -322,9 +325,9 @@ PYBIND11_MODULE(dcc_core, m) {
     
     // Supported formats
     py::list supported_formats;
-    supported_formats.append("csv");
+
     supported_formats.append("html");
-    supported_formats.append("pdf");
+
     supported_formats.append("all");
     m.attr("SUPPORTED_FORMATS") = supported_formats;
 }

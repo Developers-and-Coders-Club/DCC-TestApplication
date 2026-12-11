@@ -1,6 +1,9 @@
 #include "collator.h"
 #include "crypto.h"
 #include "debug.h"
+#include "parser.h"
+#include "html_templates.h"
+#include "utils.h"
 #include <filesystem>
 #include <fstream>
 #include <random>
@@ -8,6 +11,7 @@
 #include <sstream>
 #include <iomanip>
 #include <nlohmann/json.hpp>
+#include <map>
 
 namespace dcc {
 namespace fs = std::filesystem;
@@ -17,6 +21,207 @@ struct ParsedSubmission {
     Submission submission;
     std::string raw_json;
 };
+
+// Question data structure for HTML export
+struct QuestionData {
+    std::string id;
+    std::string type; // "mcq", "fill_blank", "short_answer"
+    std::string prompt;
+    int points = 1;
+    std::vector<Option> options; // for MCQ
+    std::string answer_key;
+    bool case_sensitive = false;
+};
+
+static std::map<std::string, QuestionData> load_test_paper_questions(const std::string& test_paper_path) {
+    std::map<std::string, QuestionData> question_map;
+    
+    if (test_paper_path.empty()) {
+        return question_map;
+    }
+    
+    try {
+        TestPaper test_paper = TestParser::parse(test_paper_path);
+        
+        for (const auto& section : test_paper.sections) {
+            for (const auto& question : section.questions) {
+                QuestionData qd;
+                qd.id = question.id;
+                qd.type = question.type;
+                qd.prompt = question.prompt;
+                qd.points = question.points;
+                qd.options = question.options;
+                qd.answer_key = question.answer_key;
+                // Note: case_sensitive is not in the parser Question struct, default to false
+                question_map[question.id] = qd;
+            }
+        }
+        
+        DCC_INFO(Collator, "Loaded %zu questions from test paper: %s", question_map.size(), test_paper_path.c_str());
+    } catch (const std::exception& e) {
+        DCC_WARN(Collator, "Failed to load test paper: %s", e.what());
+    }
+    
+    return question_map;
+}
+
+static std::string get_correct_answer_display(const QuestionData& qd) {
+    if (qd.type == "mcq") {
+        for (const auto& opt : qd.options) {
+            if (opt.id == qd.answer_key) {
+                return escape_html(opt.text) + " (" + escape_html(opt.id) + ")";
+            }
+        }
+        return escape_html(qd.answer_key);
+    } else if (qd.type == "fill_blank") {
+        return escape_html(qd.answer_key);
+    } else if (qd.type == "short_answer") {
+        return escape_html(qd.answer_key);
+    }
+    return "";
+}
+
+static bool is_answer_correct(const QuestionData& qd, const std::string& student_answer) {
+    if (qd.type == "mcq") {
+        return student_answer == qd.answer_key;
+    } else if (qd.type == "fill_blank") {
+        if (qd.case_sensitive) {
+            return student_answer == qd.answer_key;
+        } else {
+            // Case-insensitive comparison
+            std::string s1 = student_answer;
+            std::string s2 = qd.answer_key;
+            std::transform(s1.begin(), s1.end(), s1.begin(), ::tolower);
+            std::transform(s2.begin(), s2.end(), s2.begin(), ::tolower);
+            return s1 == s2;
+        }
+    }
+    // Short answer requires manual grading
+    return false;
+}
+
+static void export_html_per_student(const std::vector<ParsedSubmission>& subs, 
+                                     const std::string& checker_dir,
+                                     const std::map<std::string, QuestionData>& question_map,
+                                     int checker_num) {
+    // Initialize HTML templates
+    HtmlTemplates templates;
+    
+    // Build index.html
+    std::ostringstream rows_oss;
+    for (size_t i = 0; i < subs.size(); ++i) {
+        const auto& s = subs[i].submission;
+        std::string filename = "submission_" + std::to_string(i + 1) + ".html";
+        rows_oss << "<tr>";
+        rows_oss << "<td>" << (i + 1) << "</td>";
+        rows_oss << "<td>" << escape_html(s.student_name) << "</td>";
+        rows_oss << "<td>" << escape_html(s.student_id) << "</td>";
+        rows_oss << "<td>" << escape_html(s.test_title) << "</td>";
+        rows_oss << "<td>" << escape_html(s.submitted_at) << "</td>";
+        rows_oss << "<td><a href=\"" << filename << "\">View &amp; Grade</a></td>";
+        rows_oss << "</tr>\n";
+    }
+    
+    std::string index_html = templates.render_index(checker_num, subs.size(), !question_map.empty(), rows_oss.str());
+    std::ofstream index_ofs(checker_dir + "/index.html");
+    index_ofs << index_html;
+    
+    // Create individual HTML file for each student
+    for (size_t i = 0; i < subs.size(); ++i) {
+        const auto& ps = subs[i];
+        const auto& s = ps.submission;
+        
+        // Parse answers JSON
+        json answers_json;
+        try {
+            answers_json = json::parse(s.answers_json);
+        } catch (...) {
+            answers_json = json::object();
+        }
+        
+        // Build questions HTML
+        std::ostringstream questions_oss;
+        int question_number = 0;
+        int total_score = 0;
+        int total_max = 0;
+        
+        if (!question_map.empty()) {
+            questions_oss << "<div class=\"section\">\n";
+            questions_oss << "<div class=\"section-title\">Questions</div>\n";
+            
+            for (auto it = answers_json.begin(); it != answers_json.end(); ++it) {
+                const std::string& qid = it.key();
+                const std::string& student_answer = it.value().is_string() ? it.value().get<std::string>() : it.value().dump();
+                
+                question_number++;
+                auto q_it = question_map.find(qid);
+                const QuestionData* qd_ptr = (q_it != question_map.end()) ? &q_it->second : nullptr;
+                
+                HtmlTemplates::QuestionHtmlParams params;
+                params.qid = qid;
+                params.student_answer = student_answer;
+                params.question_number = question_number;
+                
+                if (qd_ptr) {
+                    params.has_question_data = true;
+                    params.question_type = qd_ptr->type;
+                    params.prompt = qd_ptr->prompt;
+                    params.points = qd_ptr->points;
+                    params.answer_key = qd_ptr->answer_key;
+                    params.is_auto_graded = (qd_ptr->type == "mcq" || qd_ptr->type == "fill_blank");
+                    params.correct_answer_display = get_correct_answer_display(*qd_ptr);
+                    params.is_correct = params.is_auto_graded ? is_answer_correct(*qd_ptr, student_answer) : false;
+                }
+                
+                questions_oss << templates.build_question_html(params);
+                
+                if (params.is_auto_graded && params.is_correct) {
+                    total_score += params.points;
+                }
+                total_max += params.points;
+            }
+            
+            questions_oss << "</div>\n";
+        } else {
+            // No test paper - basic view
+            questions_oss << "<div class=\"section\">\n";
+            questions_oss << "<div class=\"section-title\">Answers (Test paper not loaded - limited view)</div>\n";
+            
+            for (auto it = answers_json.begin(); it != answers_json.end(); ++it) {
+                const std::string& qid = it.key();
+                const std::string& student_answer = it.value().is_string() ? it.value().get<std::string>() : it.value().dump();
+                
+                question_number++;
+                
+                HtmlTemplates::QuestionHtmlParams params;
+                params.qid = qid;
+                params.student_answer = student_answer;
+                params.question_number = question_number;
+                params.has_question_data = false;
+                
+                questions_oss << templates.build_question_html(params);
+                total_max += 10;
+            }
+            
+            questions_oss << "</div>\n";
+        }
+        
+        // Render submission template
+        std::string submission_html = templates.render_submission(
+            s.student_name,
+            s.student_id,
+            s.test_title,
+            s.submitted_at,
+            questions_oss.str(),
+            total_score,
+            total_max
+        );
+        
+        std::string filename = checker_dir + "/submission_" + std::to_string(i + 1) + ".html";
+        std::ofstream ofs(filename);
+        ofs << submission_html;
+    }
+}
 
 static std::vector<ParsedSubmission> load_and_decrypt(const std::string& input_dir, const std::string& master_password) {
     DCC_SCOPED_TIMER_CAT("Collator::load_and_decrypt", Collator, Info);
@@ -120,79 +325,6 @@ static std::vector<std::vector<ParsedSubmission>> split_into_buckets(
     return buckets;
 }
 
-static void export_csv(const std::vector<ParsedSubmission>& subs, const std::string& out_path) {
-    DCC_DEBUG(Collator, "Exporting CSV: %s (%zu submissions)", out_path.c_str(), subs.size());
-    DCC_assert_msg(!out_path.empty(), "Output path cannot be empty");
-    
-    std::ofstream ofs(out_path);
-    DCC_assert_msg(ofs.is_open(), "Failed to open CSV output file");
-    if (!ofs) throw std::runtime_error("export_csv: cannot open " + out_path);
-    
-    ofs << "student_name,student_id,test_title,answers_json,submitted_at\n";
-    for (const auto& ps : subs) {
-        const auto& s = ps.submission;
-        // Escape quotes in answers_json for CSV
-        std::string escaped_answers = s.answers_json;
-        std::replace(escaped_answers.begin(), escaped_answers.end(), '"', '\'');
-        ofs << s.student_name << ',' << s.student_id << ',' << s.test_title << ','
-            << '"' << escaped_answers << '"' << ',' << s.submitted_at << '\n';
-    }
-    DCC_DEBUG(Collator, "CSV export complete: %s", out_path.c_str());
-}
-
-static void export_html(const std::vector<ParsedSubmission>& subs, const std::string& out_path, int checker_num) {
-    std::ofstream ofs(out_path);
-    ofs << "<!DOCTYPE html>\n<html>\n<head>\n";
-    ofs << "<meta charset=\"UTF-8\">\n";
-    ofs << "<title>Checker " << checker_num << " - Submissions</title>\n";
-    ofs << "<style>\n";
-    ofs << "body { font-family: Arial, sans-serif; margin: 20px; }\n";
-    ofs << "table { border-collapse: collapse; width: 100%; }\n";
-    ofs << "th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }\n";
-    ofs << "th { background-color: #4CAF50; color: white; }\n";
-    ofs << "tr:nth-child(even) { background-color: #f2f2f2; }\n";
-    ofs << ".answers { font-family: monospace; font-size: 12px; max-width: 400px; overflow-wrap: break-word; }\n";
-    ofs << "</style>\n</head>\n<body>\n";
-    ofs << "<h1>Checker " << checker_num << " - Submissions (" << subs.size() << ")</h1>\n";
-    ofs << "<table>\n";
-    ofs << "<tr><th>#</th><th>Student Name</th><th>Student ID</th><th>Test Title</th><th>Submitted At</th><th>Answers</th></tr>\n";
-    
-    for (size_t i = 0; i < subs.size(); ++i) {
-        const auto& s = subs[i].submission;
-        ofs << "<tr>";
-        ofs << "<td>" << (i + 1) << "</td>";
-        ofs << "<td>" << s.student_name << "</td>";
-        ofs << "<td>" << s.student_id << "</td>";
-        ofs << "<td>" << s.test_title << "</td>";
-        ofs << "<td>" << s.submitted_at << "</td>";
-        ofs << "<td class=\"answers\">" << s.answers_json << "</td>";
-        ofs << "</tr>\n";
-    }
-    
-    ofs << "</table>\n</body>\n</html>\n";
-}
-
-static void export_pdf(const std::vector<ParsedSubmission>& subs, const std::string& out_path, int checker_num) {
-    // For PDF, we'll generate a simple HTML and note that external tool needed
-    // In production, you'd use a library like wkhtmltopdf or libharu
-    std::string html_path = out_path.substr(0, out_path.size() - 4) + ".html";
-    export_html(subs, html_path, checker_num);
-    
-    // Create a simple text-based PDF placeholder
-    std::ofstream ofs(out_path);
-    ofs << "%PDF-1.4\n";
-    ofs << "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
-    ofs << "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n";
-    ofs << "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] ";
-    ofs << "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n";
-    ofs << "4 0 obj\n<< /Length 44 >>\nstream\nBT /F1 12 Tf 72 720 Td (Checker " << checker_num;
-    ofs << " - " << subs.size() << " submissions) Tj ET\nendstream\nendobj\n";
-    ofs << "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n";
-    ofs << "xref\n0 6\n0000000000 65535 f \n0000000010 00000 n \n0000000060 00000 n \n";
-    ofs << "0000000117 00000 n \n0000000225 00000 n \n0000000320 00000 n \n";
-    ofs << "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n400\n%%EOF\n";
-}
-
 static void write_manifest(const std::vector<std::vector<ParsedSubmission>>& buckets, 
                            const std::string& output_dir) {
     json manifest;
@@ -227,11 +359,12 @@ void Collator::run(const std::string& input_dir,
                    const std::string& output_dir,
                    const std::string& master_password,
                    int num_checkers,
-                   const std::string& format) {
+                   const std::string& format,
+                   const std::string& test_paper_path) {
     
     DCC_SCOPED_TIMER_CAT("Collator::run", Collator, Info);
-    DCC_INFO(Collator, "Starting collation: input=%s, output=%s, checkers=%d, format=%s", 
-             input_dir.c_str(), output_dir.c_str(), num_checkers, format.c_str());
+    DCC_INFO(Collator, "Starting collation: input=%s, output=%s, checkers=%d, format=%s, test_paper=%s", 
+             input_dir.c_str(), output_dir.c_str(), num_checkers, format.c_str(), test_paper_path.c_str());
     
     DCC_assert_msg(!input_dir.empty(), "Input directory cannot be empty");
     DCC_assert_msg(!output_dir.empty(), "Output directory cannot be empty");
@@ -246,6 +379,12 @@ void Collator::run(const std::string& input_dir,
     if (num_checkers <= 0) {
         DCC_ERROR(Collator, "Number of checkers must be positive: %d", num_checkers);
         throw std::runtime_error("Number of checkers must be positive");
+    }
+    
+    // Load test paper questions if path provided
+    std::map<std::string, QuestionData> question_map;
+    if (!test_paper_path.empty()) {
+        question_map = load_test_paper_questions(test_paper_path);
     }
     
     // Create output directory
@@ -272,23 +411,22 @@ void Collator::run(const std::string& input_dir,
         fs::create_directories(checker_dir);
         DCC_DEBUG(Collator, "Created checker directory: %s", checker_dir.c_str());
         
-        const auto& bucket = buckets[i];
-        std::string base_name = "submissions";
+        // Create subdirectory for HTML grading reports
+        std::string html_dir = checker_dir + "/grading";
+        fs::create_directories(html_dir);
+        DCC_DEBUG(Collator, "Created HTML grading directory: %s", html_dir.c_str());
         
-        if (format == "csv" || format == "all") {
-            DCC_DEBUG(Collator, "Exporting CSV for checker %zu", i + 1);
-            export_csv(bucket, checker_dir + "/" + base_name + ".csv");
-        }
+        const auto& bucket = buckets[i];
+        
         if (format == "html" || format == "all") {
             DCC_DEBUG(Collator, "Exporting HTML for checker %zu", i + 1);
-            export_html(bucket, checker_dir + "/" + base_name + ".html", i + 1);
-        }
-        if (format == "pdf" || format == "all") {
-            DCC_DEBUG(Collator, "Exporting PDF for checker %zu", i + 1);
-            export_pdf(bucket, checker_dir + "/" + base_name + ".pdf", i + 1);
+            export_html_per_student(bucket, html_dir, question_map, i + 1);
+        } else {
+            DCC_ERROR(Collator, "Unsupported export format: %s", format.c_str());
+            throw std::runtime_error("Unsupported export format: " + format + " (only 'html' is supported)");
         }
         
-        // Also save raw JSON for each submission
+        // Also save raw JSON for each submission (in checker_dir, not html_dir)
         for (size_t j = 0; j < bucket.size(); ++j) {
             std::ofstream ofs(checker_dir + "/submission_" + std::to_string(j + 1) + ".json");
             ofs << bucket[j].raw_json;

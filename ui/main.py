@@ -27,9 +27,10 @@ def parse_arguments() -> argparse.Namespace:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
             Examples:
-            dcc-exam                          # Start in student mode with welcome screen
-            dcc-exam --test-file exam.yaml    # Start student mode with specific test
-            dcc-exam --admin                  # Start in admin mode directly
+            dcc-exam                                   # Start in student mode with welcome screen
+            dcc-exam --test-file exam.yaml            # Start student mode with YAML test
+            dcc-exam --test-file exam.enc             # Start student mode with encrypted exam
+            dcc-exam --admin                          # Start in admin mode directly
             dcc-exam --admin --input-dir ./submissions --output-dir ./graded
         """
     )
@@ -45,7 +46,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--test-file", "-t",
         type=Path,
-        help="Path to test YAML file (student mode)"
+        help="Path to test YAML file or encrypted exam (.enc/.encrypted) (student mode)"
     )
     
     # Admin mode options

@@ -316,13 +316,13 @@ class MainWindow(QMainWindow):
         self._welcome_btn_student = QPushButton("Student Mode")
         self._welcome_btn_student.setProperty("primary", True)
         self._welcome_btn_student.setMinimumSize(200, 50)
-        self._welcome_btn_student.setToolTip("Take an exam")
+        self._welcome_btn_student.setToolTip("Take an exam (select encrypted .enc file)")
         self._welcome_btn_student.clicked.connect(self._on_student_mode_clicked)
         
         # Admin Mode button
         self._welcome_btn_admin = QPushButton("Admin Mode")
         self._welcome_btn_admin.setMinimumSize(200, 50)
-        self._welcome_btn_admin.setToolTip("Collate and grade submissions")
+        self._welcome_btn_admin.setToolTip("Collate and grade submissions, encrypt/decrypt question papers")
         self._welcome_btn_admin.clicked.connect(self.show_admin_mode)
         
         btn_layout.addWidget(self._welcome_btn_student)
@@ -482,19 +482,116 @@ class MainWindow(QMainWindow):
             self._show_student_info_dialog()
     
     def _select_test_file(self) -> None:
-        """Show file dialog to select test YAML file."""
+        """Show file dialog to select encrypted exam file (.enc)."""
         file_path, _ = QFileDialog.getOpenFileName(
-            self, "Select Test File", "", "YAML Files (*.yaml *.yml)"
+            self, "Select Encrypted Exam", "", "Encrypted Exam Files (*.enc *.encrypted)"
         )
         if file_path:
+            # Get decryption password
+            password, ok = self._get_decryption_password()
+            if not ok or not password:
+                return
+            
             try:
                 import dcc_core
-                test_paper = dcc_core.TestParser.parse(file_path)
+                # Decrypt and parse in one call (in-memory, no temp files)
+                test_paper = dcc_core.CryptoEngine.decrypt_and_parse(file_path, password)
                 self._pending_test_paper = test_paper
                 self._show_student_info_dialog()
             except Exception as e:
-                QMessageBox.critical(self, "Error Loading Test", f"Failed to load test file:\n{str(e)}")
+                QMessageBox.critical(self, "Error Loading Exam", f"Failed to decrypt/parse exam:\n{str(e)}")
         # If cancelled, stay on welcome page
+
+    def _get_decryption_password(self) -> tuple[str, bool]:
+        """Show dialog to get decryption password for encrypted exam."""
+        from PyQt6.QtWidgets import QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton, QHBoxLayout
+        from PyQt6.QtCore import Qt
+        
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Decrypt Exam")
+        dialog.setModal(True)
+        dialog.setFixedWidth(400)
+        
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
+        
+        # Title
+        title = QLabel("Enter Decryption Password")
+        title.setProperty("heading", True)
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(title)
+        
+        # Description
+        desc = QLabel(
+            "Enter the password to decrypt the exam file. "
+            "This password was set by the exam administrator."
+        )
+        desc.setWordWrap(True)
+        desc.setProperty("muted", True)
+        layout.addWidget(desc)
+        
+        # Password field
+        pwd_label = QLabel("Password")
+        pwd_label.setStyleSheet("font-weight: 500;")
+        layout.addWidget(pwd_label)
+        
+        pwd_input = QLineEdit()
+        pwd_input.setEchoMode(QLineEdit.EchoMode.Password)
+        pwd_input.setPlaceholderText("Enter password")
+        pwd_input.setMinimumHeight(44)
+        layout.addWidget(pwd_input)
+        
+        # Error label
+        error_label = QLabel("")
+        error_label.setStyleSheet("color: #ef4444; font-size: 12px;")
+        error_label.setVisible(False)
+        layout.addWidget(error_label)
+        
+        # Buttons
+        btn_layout = QHBoxLayout()
+        btn_layout.setSpacing(12)
+        
+        cancel_btn = QPushButton("Cancel")
+        cancel_btn.clicked.connect(dialog.reject)
+        btn_layout.addWidget(cancel_btn)
+        
+        btn_layout.addStretch()
+        
+        decrypt_btn = QPushButton("Decrypt & Open")
+        decrypt_btn.setProperty("primary", True)
+        decrypt_btn.setEnabled(False)
+        
+        def validate_password():
+            pwd = pwd_input.text()
+            if pwd and len(pwd) >= 4:
+                decrypt_btn.setEnabled(True)
+                error_label.setVisible(False)
+            else:
+                decrypt_btn.setEnabled(False)
+                if pwd and len(pwd) < 4:
+                    error_label.setText("Password must be at least 4 characters")
+                    error_label.setVisible(True)
+        
+        pwd_input.textChanged.connect(validate_password)
+        
+        def on_decrypt():
+            pwd = pwd_input.text()
+            if pwd and len(pwd) >= 4:
+                dialog._password = pwd
+                dialog.accept()
+            else:
+                error_label.setText("Password too short")
+                error_label.setVisible(True)
+        
+        decrypt_btn.clicked.connect(on_decrypt)
+        btn_layout.addWidget(decrypt_btn)
+        
+        layout.addLayout(btn_layout)
+        
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            return getattr(dialog, '_password', ''), True
+        return "", False
     
     def _show_student_info_dialog(self) -> None:
         """Show student info dialog and then load exam."""
@@ -797,24 +894,37 @@ class MainWindow(QMainWindow):
             self.showNormal()
         self._stack.setCurrentIndex(2)
     
-    def set_admin_mode(self, input_dir=None, output_dir=None, num_checkers=3, export_format="all") -> None:
+    def set_admin_mode(self, input_dir=None, output_dir=None, num_checkers=1, export_format="all", test_paper_path=None) -> None:
         """Switch to admin mode with optional parameters."""
         self.show_admin_mode()
         # Pass parameters to admin view
         if hasattr(self, '_admin_view'):
-            self._admin_view.set_collation_params(input_dir, output_dir, num_checkers, export_format)
+            self._admin_view.set_collation_params(input_dir, output_dir, num_checkers, export_format, test_paper_path)
     
     def load_test_file(self, test_file) -> None:
-        """Load a test file and switch to student mode."""
-        # Parse the YAML test file using dcc_core
+        """Load a test file and switch to student mode. Supports both .yaml and .enc files."""
         if not DCC_CORE_AVAILABLE:
             QMessageBox.critical(self, "Error", "dcc_core module not available")
             return
         
         try:
             import dcc_core
-            # TestParser.parse is a static method
-            test_paper = dcc_core.TestParser.parse(test_file)
+            import os
+            
+            # Check file extension
+            _, ext = os.path.splitext(test_file)
+            ext = ext.lower()
+            
+            if ext in ('.enc', '.encrypted'):
+                # Encrypted file - need password
+                password, ok = self._get_decryption_password()
+                if not ok or not password:
+                    return
+                test_paper = dcc_core.CryptoEngine.decrypt_and_parse(test_file, password)
+            else:
+                # Plain YAML file
+                test_paper = dcc_core.TestParser.parse(test_file)
+            
             self._pending_test_paper = test_paper
             # Proceed to student mode (will show network check, then info dialog)
             self._on_student_mode_clicked()
