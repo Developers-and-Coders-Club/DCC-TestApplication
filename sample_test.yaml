@@ -1,0 +1,54 @@
+title: "Sample Test"
+description: "Demo test for scaffolding"
+duration_minutes: 60
+available_from: "2026-01-01T00:00:00"
+sections:
+  - name: "Section A"
+    questions:
+      - id: "q1"
+        type: "mcq"
+        prompt: "What is 2+2?"
+        points: 4
+        answer_key: "a"
+        options:
+          - id: "a"
+            text: "4"
+          - id: "b"
+            text: "5"
+          - id: "c"
+            text: "3"
+          - id: "d"
+            text: "6"
+      - id: "q2"
+        type: "fill_blank"
+        prompt: "The capital of France is ___."
+        points: 2
+        answer_key: "Paris"
+        case_sensitive: false
+      - id: "q3"
+        type: "short_answer"
+        prompt: "Explain photosynthesis briefly."
+        points: 5
+        answer_key: "Process by which plants convert light to chemical energy."
+  - name: "Section B"
+    questions:
+      - id: "q4"
+        type: "mcq"
+        prompt: "What is the chemical symbol for gold?"
+        points: 3
+        answer_key: "b"
+        options:
+          - id: "a"
+            text: "Ag"
+          - id: "b"
+            text: "Au"
+          - id: "c"
+            text: "Fe"
+          - id: "d"
+            text: "Cu"
+      - id: "q5"
+        type: "fill_blank"
+        prompt: "The largest planet in our solar system is ___."
+        points: 2
+        answer_key: "Jupiter"
+        case_sensitive: false

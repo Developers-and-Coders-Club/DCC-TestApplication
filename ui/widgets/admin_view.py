@@ -28,13 +28,14 @@ class CollationWorker(QThread):
     file_status = pyqtSignal(str, bool, str)  # filename, success, error_message
     
     def __init__(self, input_dir: str, output_dir: str, master_password: str, 
-                 num_checkers: int, export_format: str):
+                 num_checkers: int, export_format: str, test_paper_path: str = ""):
         super().__init__()
         self._input_dir = input_dir
         self._output_dir = output_dir
         self._master_password = master_password
         self._num_checkers = num_checkers
         self._export_format = export_format
+        self._test_paper_path = test_paper_path
         self._cancelled = False
     
     def cancel(self):
@@ -71,7 +72,8 @@ class CollationWorker(QThread):
                 output_dir=self._output_dir,
                 master_password=self._master_password,
                 num_checkers=self._num_checkers,
-                format=self._export_format
+                format=self._export_format,
+                test_paper_path=self._test_paper_path
             )
             
             if self._cancelled:
@@ -288,7 +290,7 @@ class AdminView(QWidget):
         # Number of checkers
         self._checkers_spin = QSpinBox()
         self._checkers_spin.setRange(1, 20)
-        self._checkers_spin.setValue(3)
+        self._checkers_spin.setValue(1)
         self._checkers_spin.setMinimumHeight(40)
         self._checkers_spin.setToolTip("Number of human checkers to divide submissions among")
         output_layout.addRow("Number of Checkers:", self._checkers_spin)
@@ -300,6 +302,36 @@ class AdminView(QWidget):
         output_layout.addRow("Export Format:", self._format_combo)
         
         layout.addWidget(output_group)
+        
+        # Test Paper for Detailed HTML Export (Required)
+        test_paper_group = QGroupBox("Test Paper for Grading (Required)")
+        test_paper_group.setProperty("card", True)
+        test_paper_layout = QFormLayout(test_paper_group)
+        test_paper_layout.setSpacing(12)
+        test_paper_layout.setContentsMargins(16, 16, 16, 16)
+        
+        # Test paper YAML file picker
+        test_paper_layout_row = QHBoxLayout()
+        self._test_paper_edit = QLineEdit()
+        self._test_paper_edit.setPlaceholderText("Select question paper YAML for detailed HTML with questions, answers, and scoring...")
+        self._test_paper_edit.setReadOnly(True)
+        test_paper_layout_row.addWidget(self._test_paper_edit, 1)
+        
+        self._btn_browse_test_paper = QPushButton("Browse...")
+        self._btn_browse_test_paper.setMinimumWidth(100)
+        self._btn_browse_test_paper.clicked.connect(self._browse_test_paper)
+        test_paper_layout_row.addWidget(self._btn_browse_test_paper)
+        
+        test_paper_layout.addRow("Question Paper (YAML):", test_paper_layout_row)
+        
+        # Hint label
+        test_paper_hint = QLabel("Required: Provides question text, answer keys, and auto-grading in HTML output. Enables per-student HTML files with scoring inputs.")
+        test_paper_hint.setProperty("muted", True)
+        test_paper_hint.setWordWrap(True)
+        test_paper_hint.setStyleSheet("font-size: 11px;")
+        test_paper_layout.addRow("", test_paper_hint)
+        
+        layout.addWidget(test_paper_group)
         
         # Action buttons
         btn_layout = QHBoxLayout()
@@ -665,6 +697,15 @@ class AdminView(QWidget):
         else:
             self._master_password_edit.setEchoMode(QLineEdit.EchoMode.Password)
     
+    def _browse_test_paper(self) -> None:
+        """Browse for question paper YAML file for detailed HTML export."""
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Select Question Paper YAML", "", "YAML Files (*.yaml *.yml)"
+        )
+        if file_path:
+            self._test_paper_edit.setText(file_path)
+            self._status_label.setText(f"Test paper selected: {file_path}")
+    
     # --- Distribution Tab Event Handlers ---
     
     def _browse_encrypt_input(self) -> None:
@@ -840,7 +881,8 @@ class AdminView(QWidget):
         self._input_folder_edit.clear()
         self._output_folder_edit.clear()
         self._master_password_edit.clear()
-        self._checkers_spin.setValue(3)
+        self._test_paper_edit.clear()
+        self._checkers_spin.setValue(1)
         self._format_combo.setCurrentIndex(0)
         self._exam_files_list.clear()
         self._status_label.setText("Form cleared")
@@ -872,6 +914,14 @@ class AdminView(QWidget):
         if not exam_files:
             return False, "No .exam files found in input folder"
         
+        # Validate test paper (required for grading)
+        test_paper_path = self._test_paper_edit.text().strip()
+        if not test_paper_path:
+            return False, "Please select a question paper YAML file for grading"
+        
+        if not os.path.exists(test_paper_path):
+            return False, "Selected question paper YAML file does not exist"
+        
         return True, ""
     
     def _start_collation(self) -> None:
@@ -900,7 +950,8 @@ class AdminView(QWidget):
             output_dir=self._output_folder_edit.text(),
             master_password=self._master_password_edit.text(),
             num_checkers=self._checkers_spin.value(),
-            export_format = "html"
+            export_format="html",
+            test_paper_path=self._test_paper_edit.text().strip()
         )
         
         self._collation_worker.progress_updated.connect(self._on_collation_progress)
@@ -1157,7 +1208,8 @@ class AdminView(QWidget):
     # --- Public API ---
     
     def set_collation_params(self, input_dir: str = None, output_dir: str = None, 
-                             num_checkers: int = None, export_format: str = None) -> None:
+                             num_checkers: int = None, export_format: str = None,
+                             test_paper_path: str = None) -> None:
         """Pre-fill collation parameters (called from MainWindow)."""
         if input_dir:
             self._input_folder_edit.setText(input_dir)
@@ -1167,6 +1219,8 @@ class AdminView(QWidget):
             self._checkers_spin.setValue(num_checkers)
         if export_format in ("html", "all"):
             self._format_combo.setCurrentIndex(0)
+        if test_paper_path:
+            self._test_paper_edit.setText(test_paper_path)
     
     def closeEvent(self, event) -> None:
         """Clean up on close."""

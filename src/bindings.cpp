@@ -312,7 +312,8 @@ PYBIND11_MODULE(dcc_core, m) {
             py::arg("output_dir"),
             py::arg("master_password"),
             py::arg("num_checkers"),
-            py::arg("format") = "html");
+            py::arg("format") = "html",
+            py::arg("test_paper_path") = "");
     
     // --- Module-level constants ---
     m.attr("DEFAULT_POLL_INTERVAL_MS") = 2000;

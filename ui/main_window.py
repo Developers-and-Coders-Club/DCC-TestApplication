@@ -894,12 +894,12 @@ class MainWindow(QMainWindow):
             self.showNormal()
         self._stack.setCurrentIndex(2)
     
-    def set_admin_mode(self, input_dir=None, output_dir=None, num_checkers=3, export_format="all") -> None:
+    def set_admin_mode(self, input_dir=None, output_dir=None, num_checkers=1, export_format="all", test_paper_path=None) -> None:
         """Switch to admin mode with optional parameters."""
         self.show_admin_mode()
         # Pass parameters to admin view
         if hasattr(self, '_admin_view'):
-            self._admin_view.set_collation_params(input_dir, output_dir, num_checkers, export_format)
+            self._admin_view.set_collation_params(input_dir, output_dir, num_checkers, export_format, test_paper_path)
     
     def load_test_file(self, test_file) -> None:
         """Load a test file and switch to student mode. Supports both .yaml and .enc files."""
