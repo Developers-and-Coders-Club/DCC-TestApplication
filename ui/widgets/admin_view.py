@@ -285,7 +285,7 @@ class AdminView(QWidget):
         
         # Number of checkers
         self._checkers_spin = QSpinBox()
-        self._checkers_spin.setRange(1, 20)
+        self._checkers_spin.setRange(1, 2**31 - 1)
         self._checkers_spin.setValue(3)
         self._checkers_spin.setMinimumHeight(40)
         self._checkers_spin.setToolTip("Number of human checkers to divide submissions among")
