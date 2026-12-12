@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
+from pathlib import Path
 
 
 class QuestionWidget(QWidget):
@@ -103,16 +104,27 @@ class MCQWidget(QuestionWidget):
             
             radio = QRadioButton(f"{option_id}. {option_text}")
             radio.setProperty("option_id", option_id)
-            radio.setStyleSheet("""
-                QRadioButton {
-                    font-size: 13px;
+            radio.setStyleSheet(f"""
+                QRadioButton {{
+                    font-size: 16px;
                     padding: 8px 4px;
                     spacing: 10px;
-                }
-                QRadioButton::indicator {
+                }}
+                QRadioButton::indicator {{
                     width: 20px;
                     height: 20px;
-                }
+                    border-radius: 4px;
+                }}
+                QRadioButton::indicator:unchecked {{
+                    image: none;
+                    background: transparent;
+                    border: 1px solid #7C859D;
+                }}
+                QRadioButton::indicator:checked {{
+                    image: url("{Path(__file__).with_name('mcq-check.svg').as_posix()}");
+                    background: #2563EB;
+                    border: 1px solid #2563EB;
+                }}
             """)
             self._button_group.addButton(radio, idx)
             self._radio_buttons.append(radio)
