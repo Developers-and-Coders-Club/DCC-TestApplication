@@ -34,6 +34,7 @@ class StudentExamView(QWidget):
         self._exam_duration_seconds = 0
         self._auto_save_timer = None
         self._exam_started = False
+        self._submission_pending = False
         self._init_ui()
     
     def _init_ui(self) -> None:
@@ -180,6 +181,7 @@ class StudentExamView(QWidget):
         self._student_info = student_info
         self._current_question_index = 0
         self._answers = {}
+        self._submission_pending = False
         
         # Build question widgets
         self._build_question_widgets()
@@ -334,9 +336,10 @@ class StudentExamView(QWidget):
     
     def _start_auto_save(self) -> None:
         """Start auto-save timer (every 30 seconds)."""
-        self._auto_save_timer = QTimer(self)
-        self._auto_save_timer.setInterval(30000)
-        self._auto_save_timer.timeout.connect(self._auto_save)
+        if self._auto_save_timer is None:
+            self._auto_save_timer = QTimer(self)
+            self._auto_save_timer.setInterval(30000)
+            self._auto_save_timer.timeout.connect(self._auto_save)
         self._auto_save_timer.start()
     
     def _auto_save(self) -> None:
@@ -368,8 +371,11 @@ class StudentExamView(QWidget):
     
     def _submit_exam(self) -> None:
         """Finalize and emit submission data for export."""
-        # Stop timers
-        self._timer.stop()
+        if not self._exam_started or self._submission_pending:
+            return
+
+        self._submission_pending = True
+        self._timer.pause()
         if self._auto_save_timer:
             self._auto_save_timer.stop()
         
@@ -395,7 +401,24 @@ class StudentExamView(QWidget):
         }
         
         self.exam_submitted.emit(submission)
+
+    def resume_after_submission_cancelled(self) -> None:
+        """Resume the active exam when its submission was not saved."""
+        if not self._submission_pending:
+            return
+
+        self._submission_pending = False
+        self._timer.resume()
+        if self._exam_started:
+            self._start_auto_save()
+
+    def complete_submission(self) -> None:
+        """Stop the exam after its encrypted submission has been saved."""
+        self._submission_pending = False
         self._exam_started = False
+        self._timer.stop()
+        if self._auto_save_timer:
+            self._auto_save_timer.stop()
     
     def export_submission(self, master_password: str) -> bytes | None:
         """
