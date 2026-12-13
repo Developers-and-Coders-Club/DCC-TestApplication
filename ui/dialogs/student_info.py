@@ -112,6 +112,8 @@ class StudentInfoDialog(QDialog):
         self._id_input.setMinimumHeight(44)
         self._id_input.setStyleSheet("font-size: 14px;")
         self._id_input.textChanged.connect(self._validate_form)
+        self._name_input.returnPressed.connect(self._id_input.setFocus)
+        self._id_input.returnPressed.connect(self._on_submit)
         id_layout.addWidget(self._id_input)
         form_layout.addLayout(id_layout)
         
@@ -132,6 +134,7 @@ class StudentInfoDialog(QDialog):
         self._btn_start.setProperty("primary", True)
         self._btn_start.setMinimumHeight(44)
         self._btn_start.setMinimumWidth(140)
+        self._btn_start.setAutoDefault(False)
         self._btn_start.setEnabled(False)
         self._btn_start.clicked.connect(self._on_submit)
         btn_layout.addWidget(self._btn_start)

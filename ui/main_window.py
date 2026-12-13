@@ -553,6 +553,7 @@ class MainWindow(QMainWindow):
         btn_layout.setSpacing(12)
         
         cancel_btn = QPushButton("Cancel")
+        cancel_btn.setAutoDefault(False)
         cancel_btn.clicked.connect(dialog.reject)
         btn_layout.addWidget(cancel_btn)
         
@@ -560,6 +561,7 @@ class MainWindow(QMainWindow):
         
         decrypt_btn = QPushButton("Decrypt & Open")
         decrypt_btn.setProperty("primary", True)
+        decrypt_btn.setAutoDefault(False)
         decrypt_btn.setEnabled(False)
         
         def validate_password():
@@ -585,6 +587,7 @@ class MainWindow(QMainWindow):
                 error_label.setVisible(True)
         
         decrypt_btn.clicked.connect(on_decrypt)
+        pwd_input.returnPressed.connect(on_decrypt)
         btn_layout.addWidget(decrypt_btn)
         
         layout.addLayout(btn_layout)
@@ -643,14 +646,14 @@ class MainWindow(QMainWindow):
         password, ok = self._get_submission_password()
         if not ok or not password:
             QMessageBox.warning(self, "Cancelled", "Submission not saved. No password provided.")
-            self.show_welcome()
+            self._student_exam_view.resume_after_submission_cancelled()
             return
         
         # Encrypt submission
         encrypted_data = self._student_exam_view.export_submission(password)
         if encrypted_data is None:
             QMessageBox.critical(self, "Error", "Failed to encrypt submission.")
-            self.show_welcome()
+            self._student_exam_view.resume_after_submission_cancelled()
             return
         
         # Save .exam file
@@ -661,19 +664,20 @@ class MainWindow(QMainWindow):
         
         if not file_path:
             QMessageBox.warning(self, "Cancelled", "Submission not saved.")
-            self.show_welcome()
+            self._student_exam_view.resume_after_submission_cancelled()
             return
         
         try:
             with open(file_path, 'wb') as f:
                 f.write(encrypted_data)
-            
-            # Show success with copy-to-USB hint
-            self._show_submission_success(file_path)
-            
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Failed to save file:\n{str(e)}")
-        
+            self._student_exam_view.resume_after_submission_cancelled()
+            return
+
+        self._student_exam_view.complete_submission()
+        # Show success with copy-to-USB hint
+        self._show_submission_success(file_path)
         self.show_welcome()
     
     def _get_submission_password(self) -> tuple[str, bool]:
@@ -738,6 +742,7 @@ class MainWindow(QMainWindow):
         btn_layout.setSpacing(12)
         
         cancel_btn = QPushButton("Cancel")
+        cancel_btn.setAutoDefault(False)
         cancel_btn.clicked.connect(dialog.reject)
         btn_layout.addWidget(cancel_btn)
         
@@ -745,6 +750,7 @@ class MainWindow(QMainWindow):
         
         save_btn = QPushButton("Encrypt & Save")
         save_btn.setProperty("primary", True)
+        save_btn.setAutoDefault(False)
         save_btn.setEnabled(False)
         
         def validate_passwords():
@@ -776,6 +782,8 @@ class MainWindow(QMainWindow):
                 error_label.setVisible(True)
         
         save_btn.clicked.connect(on_save)
+        pwd_input.returnPressed.connect(confirm_input.setFocus)
+        confirm_input.returnPressed.connect(on_save)
         btn_layout.addWidget(save_btn)
         
         layout.addLayout(btn_layout)
