@@ -30,6 +30,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self._config = config
         self._network_indicator = NetworkStatusLabel(self)
+        self._network_monitor_available = False
         self._exam_lock_dialog = None
         self._exam_lock_timer = None
         self._dialog_check_timer = None
@@ -61,30 +62,25 @@ class MainWindow(QMainWindow):
         
         # Start with welcome page
         self._stack.setCurrentIndex(0)
-        
-        # Start network monitoring
-        self._start_network_monitoring()
     
     def _start_network_monitoring(self) -> None:
-        """Start network status monitoring."""
+        """Start network status monitoring for Student Mode."""
         if self._offline_mode:
             self._network_monitor_available = True
-            self._set_welcome_network_hint("Network checks disabled (test mode)", "checking")
+            return
+
+        if self._network_indicator._monitor_wrapper.initialized:
+            self._network_monitor_available = True
             return
 
         self._network_monitor_available = False
         if not DCC_CORE_AVAILABLE:
-            self._set_welcome_network_hint("Core binaries unavailable.", "unavailable")
             return
 
-        # Connect before starting so the initial poll updates the welcome screen.
         monitor = self._network_indicator._monitor_wrapper
         monitor.status_changed.connect(self._on_network_status_changed)
         monitor.error_occurred.connect(self._on_network_monitor_error)
         self._network_monitor_available = self._network_indicator.start_monitoring()
-
-        if not self._network_monitor_available:
-            self._set_welcome_network_hint("Network: Unavailable", "unavailable")
     
     def _stop_network_monitoring(self) -> None:
         """Stop network status monitoring."""
@@ -104,8 +100,6 @@ class MainWindow(QMainWindow):
             return
 
         self._network_monitor_available = True
-        status = "Online — disconnect to start an exam" if is_online else "Offline — ready to start an exam"
-        self._set_welcome_network_hint(f"Network: {status}", "online" if is_online else "offline")
 
         # Queue the check so a connection detected while the student-info dialog
         # is closing cannot be missed before the exam page becomes active.
@@ -134,23 +128,6 @@ class MainWindow(QMainWindow):
             return
 
         self._network_monitor_available = False
-        self._set_welcome_network_hint("Network: Unavailable", "unavailable")
-
-    def _set_welcome_network_hint(self, text: str, status: str) -> None:
-        """Display the latest network-monitor state on the welcome page."""
-        status_colors = {
-            "online": "#ef4444",      # Network access blocks the exam.
-            "offline": "#22c55e",     # Offline is the safe exam state.
-            "checking": "#f97316",
-            "unavailable": "#ef4444",
-        }
-        self._network_hint.setText(text)
-        self._network_hint.setProperty("network", status)
-        self._network_hint.setStyleSheet(
-            f"color: {status_colors.get(status, '#a0a0b0')}; font-weight: 600;"
-        )
-        self._network_hint.style().unpolish(self._network_hint)
-        self._network_hint.style().polish(self._network_hint)
     
     def _show_exam_network_lock_dialog(self) -> None:
         """Show blocking dialog when network detected during exam."""
@@ -329,13 +306,6 @@ class MainWindow(QMainWindow):
         btn_layout.addWidget(self._welcome_btn_admin)
         layout.addLayout(btn_layout)
         
-        # Network status hint
-        self._network_hint = QLabel("Network: Checking...")
-        self._network_hint.setProperty("muted", True)
-        self._network_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addSpacing(24)
-        layout.addWidget(self._network_hint)
-        
         return page
     
     def _on_student_mode_clicked(self) -> None:
@@ -344,7 +314,9 @@ class MainWindow(QMainWindow):
             # In offline mode, bypass all network checks
             self._proceed_to_student_mode()
             return
-        
+
+        self._start_network_monitoring()
+
         if not DCC_CORE_AVAILABLE or not self._network_monitor_available:
             self._show_network_unavailable_error()
             return
@@ -490,6 +462,7 @@ class MainWindow(QMainWindow):
             # Get decryption password
             password, ok = self._get_decryption_password()
             if not ok or not password:
+                self._stop_network_monitoring()
                 return
             
             try:
@@ -499,8 +472,11 @@ class MainWindow(QMainWindow):
                 self._pending_test_paper = test_paper
                 self._show_student_info_dialog()
             except Exception as e:
+                self._stop_network_monitoring()
                 QMessageBox.critical(self, "Error Loading Exam", f"Failed to decrypt/parse exam:\n{str(e)}")
-        # If cancelled, stay on welcome page
+        else:
+            # If cancelled, stay on welcome page
+            self._stop_network_monitoring()
 
     def _get_decryption_password(self) -> tuple[str, bool]:
         """Show dialog to get decryption password for encrypted exam."""
@@ -616,6 +592,7 @@ class MainWindow(QMainWindow):
         
         if info is None:
             # User cancelled - stay on welcome page
+            self._stop_network_monitoring()
             return
         
         # Then check scheduled availability
@@ -626,6 +603,7 @@ class MainWindow(QMainWindow):
                 completed = run_test_countdown(exam_title, scheduled, self)
                 if not completed:
                     # User cancelled - stay on welcome page
+                    self._stop_network_monitoring()
                     return
         
         # Add start time
@@ -884,6 +862,7 @@ class MainWindow(QMainWindow):
     
     def show_welcome(self) -> None:
         """Show welcome screen."""
+        self._stop_network_monitoring()
         if self.isFullScreen():
             self.showNormal()
         self._stack.setCurrentIndex(0)
@@ -898,6 +877,7 @@ class MainWindow(QMainWindow):
     
     def show_admin_mode(self) -> None:
         """Show admin collation view."""
+        self._stop_network_monitoring()
         if self.isFullScreen():
             self.showNormal()
         self._stack.setCurrentIndex(2)
