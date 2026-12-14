@@ -142,6 +142,13 @@ Question TestParser::parse_question(const YAML::Node& node, const std::string& c
     q.prompt = as_string(node, "prompt", context);
     q.answer_key = as_string(node, "answer_key", context);
     q.points = as_int(node, "points", context, 1);
+    q.max_length = as_int(node, "max_length", context, 2000);
+    if (q.max_length <= 0) {
+        throw ParseError(context + ": 'max_length' must be positive");
+    }
+    if (q.max_length > 2000) {
+        q.max_length = 2000;
+    }
     
     if (q.id.empty()) {
         throw ParseError(context + ": question 'id' cannot be empty");

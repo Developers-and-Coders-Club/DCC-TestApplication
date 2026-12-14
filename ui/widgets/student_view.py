@@ -251,6 +251,7 @@ class StudentExamView(QWidget):
                 q_data['case_sensitive'] = getattr(question, 'case_sensitive', False)
             elif q_data['type'] == 'short_answer':
                 q_data['answer_key'] = getattr(question, 'answer_key', '')
+                q_data['max_length'] = getattr(question, 'max_length', 2000)
             
             widget = create_question_widget(q_data)
             widget.answer_changed.connect(self._on_answer_changed)
@@ -348,6 +349,15 @@ class StudentExamView(QWidget):
     
     def _on_submit_clicked(self) -> None:
         """Handle submit button click - show confirmation."""
+        for i, widget in enumerate(self._question_widgets):
+            if hasattr(widget, "is_valid") and not widget.is_valid():
+                QMessageBox.warning(
+                    self,
+                    "Invalid Answer",
+                    f"Question {i + 1} exceeds the maximum allowed character limit. Please shorten your answer before submitting.",
+                )
+                self._go_to_question(i)
+                return
         total = len(self._question_widgets)
         answered = sum(1 for ans in self._answers.values() if ans)
         unanswered = total - answered

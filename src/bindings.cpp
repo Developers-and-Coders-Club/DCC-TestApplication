@@ -42,7 +42,7 @@ std::string question_repr(const Question& q) {
     std::ostringstream oss;
     oss << "Question(id='" << q.id << "', type='" << q.type << "', prompt='" 
         << (q.prompt.size() > 40 ? q.prompt.substr(0, 40) + "..." : q.prompt) 
-        << "', points=" << q.points << ")";
+        << "', points=" << q.points <<", max_length=" << q.max_length<< ")";
     return oss.str();
 }
 
@@ -87,7 +87,7 @@ bool option_eq(const Option& a, const Option& b) {
 bool question_eq(const Question& a, const Question& b) {
     if (a.id != b.id || a.type != b.type || a.prompt != b.prompt 
         || a.answer_key != b.answer_key || a.points != b.points 
-        || a.options.size() != b.options.size()) {
+        || a.options.size() != b.options.size() || a.max_length != b.max_length) {
         return false;
     }
     for (size_t i = 0; i < a.options.size(); ++i) {
@@ -199,6 +199,7 @@ PYBIND11_MODULE(dcc_core, m) {
         .def_readwrite("options", &Question::options)
         .def_readwrite("answer_key", &Question::answer_key)
         .def_readwrite("points", &Question::points)
+        .def_readwrite("max_length", &Question::max_length)
         .def("__repr__", &question_repr)
         .def("__eq__", &question_eq)
         .def("__ne__", [](const Question& a, const Question& b) { return !question_eq(a, b); });

@@ -19,6 +19,7 @@ struct Question {
     std::vector<Option> options; // for MCQ
     std::string answer_key;      // for grading reference
     int points = 1;              // default 1 point per question
+    int max_length = 2000;       // max characters for short_answer (capped at 2000)
 };
 
 struct Section {

@@ -30,6 +30,7 @@ sections:
         type: "short_answer"
         prompt: "Explain photosynthesis briefly."
         answer_key: "Process by which plants convert light to chemical energy."
+        max_length: 2000
 )";
 
     std::ofstream ofs("sample_test.yaml");
@@ -44,6 +45,14 @@ sections:
             std::cout << "  Section: " << sec.name << " (" << sec.questions.size() << " questions)\n";
             for (const auto& q : sec.questions) {
                 std::cout << "    Q" << q.id << " [" << q.type << "]: " << q.prompt << "\n";
+            }
+        }
+
+        for (const auto& sec : paper.sections) {
+            for (const auto& q : sec.questions) {
+                if (q.id == "q3") {
+                    assert(q.max_length > 0 && q.max_length <= 2000);
+                }
             }
         }
         // Verify available_from was parsed

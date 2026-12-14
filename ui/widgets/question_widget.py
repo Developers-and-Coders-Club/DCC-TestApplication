@@ -25,6 +25,8 @@ class QuestionWidget(QWidget):
         self._question_type = question_data.get("type", "")
         self._prompt = question_data.get("prompt", "")
         self._points = question_data.get("points", 1)
+        raw_max = question_data.get("max_length")
+        self._max_chars = min(raw_max if raw_max is not None else 2000, 2000)
         self._init_ui()
     
     def _init_ui(self) -> None:
@@ -234,23 +236,39 @@ class ShortAnswerWidget(QuestionWidget):
         self._answer_text.setMinimumHeight(120)
         self._answer_text.setStyleSheet("font-size: 14px; padding: 10px;")
         self._answer_text.textChanged.connect(self._on_text_changed)
-        
+        self._char_counter = QLabel(f"0 / {self._max_chars}")
+        self._char_counter.setAlignment(Qt.AlignmentFlag.AlignRight)
         layout.addWidget(self._answer_text)
+        layout.addWidget(self._char_counter)
         layout.addStretch()
     
     def _on_text_changed(self) -> None:
         text = self._answer_text.toPlainText()
+        if len(text) > self._max_chars:
+            cursor = self._answer_text.textCursor()
+            pos = min(cursor.position(), self._max_chars)
+            self._answer_text.blockSignals(True)
+            self._answer_text.setPlainText(text[:self._max_chars])
+            cursor.setPosition(pos)
+            self._answer_text.setTextCursor(cursor)
+            self._answer_text.blockSignals(False)
+            text = self._answer_text.toPlainText()
+
+        self._char_counter.setText(f"{len(text)} / {self._max_chars}")
+        self._char_counter.setStyleSheet("color: red;" if len(text) >= self._max_chars else "")
         self.answer_changed.emit(self._question_id, text.strip())
     
     def get_answer(self) -> str:
         return self._answer_text.toPlainText().strip()
     
     def set_answer(self, answer: str) -> None:
-        self._answer_text.setPlainText(answer)
+        self._answer_text.setPlainText(answer[:self._max_chars])
     
     def is_correct(self) -> bool:
         # Short answers are manually graded
         return False
+    def is_valid(self) -> bool:
+        return len(self.get_answer()) <= self._max_chars
 
 
 # Factory function to create appropriate widget
