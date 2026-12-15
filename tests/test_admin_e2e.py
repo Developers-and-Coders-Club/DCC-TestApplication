@@ -108,7 +108,7 @@ def verify_output(output_dir: str, expected_submissions: int, expected_checkers:
     return ok
 
 
-def test_admin_collation():
+def run_admin_collation():
     """Run full admin collation test."""
     password = 'testpass123'
     num_checkers = 2
@@ -162,6 +162,11 @@ def test_admin_collation():
         shutil.rmtree(output_dir, ignore_errors=True)
 
 
+def test_admin_collation():
+    """Pytest entry point for the admin collation test."""
+    assert run_admin_collation(), "Admin collation test failed"
+
+
 if __name__ == '__main__':
-    success = test_admin_collation()
+    success = run_admin_collation()
     sys.exit(0 if success else 1)

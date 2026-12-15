@@ -1,8 +1,6 @@
 #pragma once
 #include <functional>
 #include <memory>
-#include <atomic>
-#include <thread>
 
 namespace dcc {
 
@@ -19,16 +17,7 @@ public:
     bool isOnline() const;
 
 private:
-    struct Impl {
-        std::atomic<bool> running{false};
-        std::thread worker;
-        Callback callback;
-        int interval_ms = 2000;
-        std::atomic<bool> last_state{false};
-
-        void poll_loop();
-        static bool check_os_network();
-    };
+    struct Impl;
     std::unique_ptr<Impl> pimpl_;
 };
 

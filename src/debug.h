@@ -312,49 +312,49 @@ inline void log_message(
 
 // DCC_LOG(category, level, format, ...)
 // Example: DCC_LOG(Parser, Debug, "Parsing question %s", q.id.c_str())
-#  define DCC_LOG(category, level, format, ...) \
+#  define DCC_LOG(category, level, ...) \
     do { \
         if (::dcc::debug::should_log(::dcc::debug::LogLevel::level, ::dcc::debug::LogCategory::category)) { \
             ::dcc::debug::log_message(::dcc::debug::LogLevel::level, \
                 ::dcc::debug::LogCategory::category, \
                 ::dcc::debug::SourceLocation::current(), \
-                format, ##__VA_ARGS__); \
+                __VA_ARGS__); \
         } \
     } while (0)
 
 // Convenience macros for each level
-#  define DCC_TRACE(category, format, ...) DCC_LOG(category, Trace, format, ##__VA_ARGS__)
-#  define DCC_DEBUG(category, format, ...) DCC_LOG(category, Debug, format, ##__VA_ARGS__)
-#  define DCC_INFO(category, format, ...)  DCC_LOG(category, Info,  format, ##__VA_ARGS__)
-#  define DCC_WARN(category, format, ...)  DCC_LOG(category, Warn,  format, ##__VA_ARGS__)
-#  define DCC_ERROR(category, format, ...) DCC_LOG(category, Error, format, ##__VA_ARGS__)
-#  define DCC_FATAL(category, format, ...) DCC_LOG(category, Fatal, format, ##__VA_ARGS__)
+#  define DCC_TRACE(category, ...) DCC_LOG(category, Trace, __VA_ARGS__)
+#  define DCC_DEBUG(category, ...) DCC_LOG(category, Debug, __VA_ARGS__)
+#  define DCC_INFO(category, ...)  DCC_LOG(category, Info,  __VA_ARGS__)
+#  define DCC_WARN(category, ...)  DCC_LOG(category, Warn,  __VA_ARGS__)
+#  define DCC_ERROR(category, ...) DCC_LOG(category, Error, __VA_ARGS__)
+#  define DCC_FATAL(category, ...) DCC_LOG(category, Fatal, __VA_ARGS__)
 
 // Category-specific macros for brevity
-#  define DCC_LOG_PARSER(level, format, ...)  DCC_LOG(Parser, level, format, ##__VA_ARGS__)
-#  define DCC_LOG_NETWORK(level, format, ...) DCC_LOG(Network, level, format, ##__VA_ARGS__)
-#  define DCC_LOG_CRYPTO(level, format, ...)  DCC_LOG(Crypto, level, format, ##__VA_ARGS__)
-#  define DCC_LOG_COLLATOR(level, format, ...) DCC_LOG(Collator, level, format, ##__VA_ARGS__)
-#  define DCC_LOG_PYTHON(level, format, ...)  DCC_LOG(Python, level, format, ##__VA_ARGS__)
-#  define DCC_LOG_MEMORY(level, format, ...)  DCC_LOG(Memory, level, format, ##__VA_ARGS__)
-#  define DCC_LOG_GENERAL(level, format, ...) DCC_LOG(General, level, format, ##__VA_ARGS__)
+#  define DCC_LOG_PARSER(level, ...)   DCC_LOG(Parser, level, __VA_ARGS__)
+#  define DCC_LOG_NETWORK(level, ...)  DCC_LOG(Network, level, __VA_ARGS__)
+#  define DCC_LOG_CRYPTO(level, ...)   DCC_LOG(Crypto, level, __VA_ARGS__)
+#  define DCC_LOG_COLLATOR(level, ...) DCC_LOG(Collator, level, __VA_ARGS__)
+#  define DCC_LOG_PYTHON(level, ...)   DCC_LOG(Python, level, __VA_ARGS__)
+#  define DCC_LOG_MEMORY(level, ...)   DCC_LOG(Memory, level, __VA_ARGS__)
+#  define DCC_LOG_GENERAL(level, ...)  DCC_LOG(General, level, __VA_ARGS__)
 
 #else // DCC_ENABLE_DEBUG_LOG == 0
 
-#  define DCC_LOG(category, level, format, ...) do { } while (0)
-#  define DCC_TRACE(category, format, ...) do { } while (0)
-#  define DCC_DEBUG(category, format, ...) do { } while (0)
-#  define DCC_INFO(category, format, ...)  do { } while (0)
-#  define DCC_WARN(category, format, ...)  do { } while (0)
-#  define DCC_ERROR(category, format, ...) do { } while (0)
-#  define DCC_FATAL(category, format, ...) do { } while (0)
-#  define DCC_LOG_PARSER(level, format, ...) do { } while (0)
-#  define DCC_LOG_NETWORK(level, format, ...) do { } while (0)
-#  define DCC_LOG_CRYPTO(level, format, ...) do { } while (0)
-#  define DCC_LOG_COLLATOR(level, format, ...) do { } while (0)
-#  define DCC_LOG_PYTHON(level, format, ...) do { } while (0)
-#  define DCC_LOG_MEMORY(level, format, ...) do { } while (0)
-#  define DCC_LOG_GENERAL(level, format, ...) do { } while (0)
+#  define DCC_LOG(category, level, ...) do { } while (0)
+#  define DCC_TRACE(category, ...) do { } while (0)
+#  define DCC_DEBUG(category, ...) do { } while (0)
+#  define DCC_INFO(category, ...)  do { } while (0)
+#  define DCC_WARN(category, ...)  do { } while (0)
+#  define DCC_ERROR(category, ...) do { } while (0)
+#  define DCC_FATAL(category, ...) do { } while (0)
+#  define DCC_LOG_PARSER(level, ...) do { } while (0)
+#  define DCC_LOG_NETWORK(level, ...) do { } while (0)
+#  define DCC_LOG_CRYPTO(level, ...) do { } while (0)
+#  define DCC_LOG_COLLATOR(level, ...) do { } while (0)
+#  define DCC_LOG_PYTHON(level, ...) do { } while (0)
+#  define DCC_LOG_MEMORY(level, ...) do { } while (0)
+#  define DCC_LOG_GENERAL(level, ...) do { } while (0)
 
 #endif // DCC_ENABLE_DEBUG_LOG
 
@@ -402,7 +402,10 @@ public:
         auto end = std::chrono::high_resolution_clock::now();
         auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start_).count();
         log_message(level_, category_, SourceLocation::current(),
-            "%s took %ld µs (%.3f ms)", name_, duration, duration / 1000.0);
+            "%s took %lld µs (%.3f ms)",
+            name_,
+            static_cast<long long>(duration),
+            static_cast<double>(duration) / 1000.0);
     }
 
 private:
@@ -429,17 +432,17 @@ private:
 // ============================================================================
 
 #ifndef DCC_NO_SHORT_MACROS
-#  define dcc_assert           ::dcc::debug::DCC_assert
-#  define dcc_assert_msg       ::dcc::debug::DCC_assert_msg
-#  define dcc_assert_continue  ::dcc::debug::DCC_assert_continue
-#  define dcc_unreachable      ::dcc::debug::DCC_assert_unreachable
-#  define dcc_unreachable_msg  ::dcc::debug::DCC_assert_unreachable_msg
-#  define dcc_log              ::dcc::debug::DCC_LOG
-#  define dcc_trace            ::dcc::debug::DCC_TRACE
-#  define dcc_debug            ::dcc::debug::DCC_DEBUG
-#  define dcc_info             ::dcc::debug::DCC_INFO
-#  define dcc_warn             ::dcc::debug::DCC_WARN
-#  define dcc_error            ::dcc::debug::DCC_ERROR
-#  define dcc_fatal            ::dcc::debug::DCC_FATAL
-#  define dcc_scoped_timer     ::dcc::debug::DCC_SCOPED_TIMER
+#  define dcc_assert           DCC_assert
+#  define dcc_assert_msg       DCC_assert_msg
+#  define dcc_assert_continue  DCC_assert_continue
+#  define dcc_unreachable      DCC_assert_unreachable
+#  define dcc_unreachable_msg  DCC_assert_unreachable_msg
+#  define dcc_log              DCC_LOG
+#  define dcc_trace            DCC_TRACE
+#  define dcc_debug            DCC_DEBUG
+#  define dcc_info             DCC_INFO
+#  define dcc_warn             DCC_WARN
+#  define dcc_error            DCC_ERROR
+#  define dcc_fatal            DCC_FATAL
+#  define dcc_scoped_timer     DCC_SCOPED_TIMER
 #endif
