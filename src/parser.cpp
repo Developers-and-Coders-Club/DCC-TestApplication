@@ -55,9 +55,9 @@ bool TestParser::validate_available_from(const std::string& s) {
     if (s.size() != 19) return false;
     if (s[4] != '-' || s[7] != '-' || s[10] != 'T' || s[13] != ':' || s[16] != ':') return false;
 
-    auto to_int = [&](int start, int len) -> int {
+    auto to_int = [&](size_t start, size_t len) -> int {
         int val = 0;
-        for (int i = 0; i < len; ++i) {
+        for (size_t i = 0; i < len; ++i) {
             char c = s[start + i];
             if (c < '0' || c > '9') return -1;
             val = val * 10 + (c - '0');

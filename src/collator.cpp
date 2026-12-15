@@ -35,14 +35,14 @@ struct QuestionData {
 
 static std::map<std::string, QuestionData> load_test_paper_questions(const std::string& test_paper_path) {
     std::map<std::string, QuestionData> question_map;
-    
+
     if (test_paper_path.empty()) {
         return question_map;
     }
-    
+
     try {
         TestPaper test_paper = TestParser::parse(test_paper_path);
-        
+
         for (const auto& section : test_paper.sections) {
             for (const auto& question : section.questions) {
                 QuestionData qd;
@@ -56,12 +56,12 @@ static std::map<std::string, QuestionData> load_test_paper_questions(const std::
                 question_map[question.id] = qd;
             }
         }
-        
+
         DCC_INFO(Collator, "Loaded %zu questions from test paper: %s", question_map.size(), test_paper_path.c_str());
     } catch (const std::exception& e) {
         DCC_WARN(Collator, "Failed to load test paper: %s", e.what());
     }
-    
+
     return question_map;
 }
 
@@ -100,13 +100,13 @@ static bool is_answer_correct(const QuestionData& qd, const std::string& student
     return false;
 }
 
-static void export_html_per_student(const std::vector<ParsedSubmission>& subs, 
+static void export_html_per_student(const std::vector<ParsedSubmission>& subs,
                                      const std::string& checker_dir,
                                      const std::map<std::string, QuestionData>& question_map,
                                      int checker_num) {
     // Initialize HTML templates
     HtmlTemplates templates;
-    
+
     // Build index.html
     std::ostringstream rows_oss;
     for (size_t i = 0; i < subs.size(); ++i) {
@@ -121,16 +121,16 @@ static void export_html_per_student(const std::vector<ParsedSubmission>& subs,
         rows_oss << "<td><a href=\"" << filename << "\">View &amp; Grade</a></td>";
         rows_oss << "</tr>\n";
     }
-    
+
     std::string index_html = templates.render_index(checker_num, subs.size(), !question_map.empty(), rows_oss.str());
     std::ofstream index_ofs(checker_dir + "/index.html");
     index_ofs << index_html;
-    
+
     // Create individual HTML file for each student
     for (size_t i = 0; i < subs.size(); ++i) {
         const auto& ps = subs[i];
         const auto& s = ps.submission;
-        
+
         // Parse answers JSON
         json answers_json;
         try {
@@ -138,30 +138,30 @@ static void export_html_per_student(const std::vector<ParsedSubmission>& subs,
         } catch (...) {
             answers_json = json::object();
         }
-        
+
         // Build questions HTML
         std::ostringstream questions_oss;
         int question_number = 0;
         int total_score = 0;
         int total_max = 0;
-        
+
         if (!question_map.empty()) {
             questions_oss << "<div class=\"section\">\n";
             questions_oss << "<div class=\"section-title\">Questions</div>\n";
-            
+
             for (auto it = answers_json.begin(); it != answers_json.end(); ++it) {
                 const std::string& qid = it.key();
                 const std::string& student_answer = it.value().is_string() ? it.value().get<std::string>() : it.value().dump();
-                
+
                 question_number++;
                 auto q_it = question_map.find(qid);
                 const QuestionData* qd_ptr = (q_it != question_map.end()) ? &q_it->second : nullptr;
-                
+
                 HtmlTemplates::QuestionHtmlParams params;
                 params.qid = qid;
                 params.student_answer = student_answer;
                 params.question_number = question_number;
-                
+
                 if (qd_ptr) {
                     params.has_question_data = true;
                     params.question_type = qd_ptr->type;
@@ -172,40 +172,40 @@ static void export_html_per_student(const std::vector<ParsedSubmission>& subs,
                     params.correct_answer_display = get_correct_answer_display(*qd_ptr);
                     params.is_correct = params.is_auto_graded ? is_answer_correct(*qd_ptr, student_answer) : false;
                 }
-                
+
                 questions_oss << templates.build_question_html(params);
-                
+
                 if (params.is_auto_graded && params.is_correct) {
                     total_score += params.points;
                 }
                 total_max += params.points;
             }
-            
+
             questions_oss << "</div>\n";
         } else {
             // No test paper - basic view
             questions_oss << "<div class=\"section\">\n";
             questions_oss << "<div class=\"section-title\">Answers (Test paper not loaded - limited view)</div>\n";
-            
+
             for (auto it = answers_json.begin(); it != answers_json.end(); ++it) {
                 const std::string& qid = it.key();
                 const std::string& student_answer = it.value().is_string() ? it.value().get<std::string>() : it.value().dump();
-                
+
                 question_number++;
-                
+
                 HtmlTemplates::QuestionHtmlParams params;
                 params.qid = qid;
                 params.student_answer = student_answer;
                 params.question_number = question_number;
                 params.has_question_data = false;
-                
+
                 questions_oss << templates.build_question_html(params);
                 total_max += 10;
             }
-            
+
             questions_oss << "</div>\n";
         }
-        
+
         // Render submission template
         std::string submission_html = templates.render_submission(
             s.student_name,
@@ -216,7 +216,7 @@ static void export_html_per_student(const std::vector<ParsedSubmission>& subs,
             total_score,
             total_max
         );
-        
+
         std::string filename = checker_dir + "/submission_" + std::to_string(i + 1) + ".html";
         std::ofstream ofs(filename);
         ofs << submission_html;
@@ -226,30 +226,30 @@ static void export_html_per_student(const std::vector<ParsedSubmission>& subs,
 static std::vector<ParsedSubmission> load_and_decrypt(const std::string& input_dir, const std::string& master_password) {
     DCC_SCOPED_TIMER_CAT("Collator::load_and_decrypt", Collator, Info);
     DCC_INFO(Collator, "Loading submissions from: %s", input_dir.c_str());
-    
+
     DCC_assert_msg(!input_dir.empty(), "Input directory cannot be empty");
     DCC_assert_msg(!master_password.empty(), "Master password cannot be empty");
-    
+
     std::vector<ParsedSubmission> subs;
-    
+
     try {
         for (const auto& entry : fs::directory_iterator(input_dir)) {
             if (entry.path().extension() != ".exam") continue;
-            
+
             DCC_DEBUG(Collator, "Processing file: %s", entry.path().string().c_str());
-            
+
             try {
                 // Load encrypted blob
                 EncryptedBlob blob = EncryptedBlob::loadFromFile(entry.path().string());
                 DCC_DEBUG(Collator, "Loaded blob: %zu bytes ciphertext", blob.ciphertext.size());
-                
+
                 // Decrypt
                 std::string decrypted_json = CryptoEngine::decryptSubmission(blob, master_password);
                 DCC_DEBUG(Collator, "Decrypted JSON: %zu chars", decrypted_json.size());
-                
+
                 // Parse JSON
                 json j = json::parse(decrypted_json);
-                
+
                 ParsedSubmission ps;
                 ps.raw_json = decrypted_json;
                 ps.submission.student_name = j.value("student_name", "");
@@ -257,7 +257,7 @@ static std::vector<ParsedSubmission> load_and_decrypt(const std::string& input_d
                 // Support both test_title (legacy) and exam_title (from student UI)
                 ps.submission.test_title = j.value("test_title", j.value("exam_title", ""));
                 ps.submission.answers_json = j.value("answers", json::object()).dump();
-                
+
                 // Handle submitted_at which could be number or string
                 if (j.contains("submitted_at")) {
                     if (j["submitted_at"].is_number()) {
@@ -268,12 +268,12 @@ static std::vector<ParsedSubmission> load_and_decrypt(const std::string& input_d
                 } else {
                     ps.submission.submitted_at = "";
                 }
-                
-                DCC_DEBUG(Collator, "Parsed submission: student=%s, id=%s, test=%s", 
-                         ps.submission.student_name.c_str(), 
+
+                DCC_DEBUG(Collator, "Parsed submission: student=%s, id=%s, test=%s",
+                         ps.submission.student_name.c_str(),
                          ps.submission.student_id.c_str(),
                          ps.submission.test_title.c_str());
-                
+
                 subs.push_back(std::move(ps));
             } catch (const std::exception& e) {
                 DCC_WARN(Collator, "Failed to process %s: %s", entry.path().string().c_str(), e.what());
@@ -285,7 +285,7 @@ static std::vector<ParsedSubmission> load_and_decrypt(const std::string& input_d
         DCC_ERROR(Collator, "Directory iteration failed: %s", e.what());
         throw;
     }
-    
+
     DCC_INFO(Collator, "Loaded %zu valid submissions", subs.size());
     return subs;
 }
@@ -293,7 +293,7 @@ static std::vector<ParsedSubmission> load_and_decrypt(const std::string& input_d
 static void shuffle_submissions(std::vector<ParsedSubmission>& subs) {
     DCC_DEBUG(Collator, "Shuffling %zu submissions", subs.size());
     DCC_assert_msg(!subs.empty(), "Cannot shuffle empty submission list");
-    
+
     std::random_device rd;
     std::mt19937 gen(rd());
     std::shuffle(subs.begin(), subs.end(), gen);
@@ -301,56 +301,106 @@ static void shuffle_submissions(std::vector<ParsedSubmission>& subs) {
 
 static std::vector<std::vector<ParsedSubmission>> split_into_buckets(
     std::vector<ParsedSubmission>& subs, int num_checkers) {
-    
+
     DCC_DEBUG(Collator, "Splitting %zu submissions into %d buckets", subs.size(), num_checkers);
     DCC_assert_msg(num_checkers > 0, "Number of checkers must be positive");
-    
-    std::vector<std::vector<ParsedSubmission>> buckets(num_checkers);
-    
-    if (subs.empty() || num_checkers <= 0) {
-        DCC_WARN(Collator, "Empty submissions or invalid checker count");
+
+    if (num_checkers <= 0) {
+        DCC_ERROR(Collator, "Invalid checker count: %d", num_checkers);
+        throw std::runtime_error("Number of checkers must be positive");
+    }
+
+    const size_t checker_count = static_cast<size_t>(num_checkers);
+    std::vector<std::vector<ParsedSubmission>> buckets(checker_count);
+
+    if (subs.empty()) {
+        DCC_WARN(Collator, "Empty submissions");
         return buckets;
     }
-    
-    // Distribute evenly using round-robin
+
     for (size_t i = 0; i < subs.size(); ++i) {
-        buckets[i % static_cast<size_t>(num_checkers)].push_back(std::move(subs[i]));
+        buckets[i % checker_count].push_back(std::move(subs[i]));
     }
-    
-    // Log bucket sizes
+
     for (size_t i = 0; i < buckets.size(); ++i) {
-        DCC_DEBUG(Collator, "Bucket %zu (Checker %zu): %zu submissions", i, i + 1, buckets[i].size());
+        DCC_DEBUG(Collator, "Bucket %zu (Checker %zu): %zu submissions",
+                  i, i + 1, buckets[i].size());
     }
-    
+
     return buckets;
 }
 
-static void write_manifest(const std::vector<std::vector<ParsedSubmission>>& buckets, 
+static std::string csv_escape(const std::string& value) {
+    std::string escaped = "\"";
+    for (char ch : value) {
+        if (ch == '"') {
+            escaped += "\"\"";
+        } else {
+            escaped += ch;
+        }
+    }
+    escaped += '"';
+    return escaped;
+}
+
+static void export_csv(
+    const std::vector<ParsedSubmission>& subs,
+    const std::string& out_path) {
+
+    DCC_DEBUG(Collator, "Exporting CSV: %s (%zu submissions)",
+              out_path.c_str(), subs.size());
+
+    DCC_assert_msg(!out_path.empty(), "Output path cannot be empty");
+
+    std::ofstream ofs(out_path);
+    if (!ofs) {
+        throw std::runtime_error("export_csv: cannot open " + out_path);
+    }
+
+    ofs << "student_name,student_id,test_title,answers_json,submitted_at\n";
+
+    for (const auto& ps : subs) {
+        const auto& s = ps.submission;
+        ofs << csv_escape(s.student_name) << ','
+            << csv_escape(s.student_id) << ','
+            << csv_escape(s.test_title) << ','
+            << csv_escape(s.answers_json) << ','
+            << csv_escape(s.submitted_at) << '\n';
+    }
+
+    if (!ofs) {
+        throw std::runtime_error("export_csv: failed writing " + out_path);
+    }
+
+    DCC_DEBUG(Collator, "CSV export complete: %s", out_path.c_str());
+}
+
+static void write_manifest(const std::vector<std::vector<ParsedSubmission>>& buckets,
                            const std::string& output_dir) {
     json manifest;
     manifest["total_submissions"] = 0;
     manifest["num_checkers"] = static_cast<int>(buckets.size());
     manifest["checkers"] = json::array();
-    
+
     for (size_t i = 0; i < buckets.size(); ++i) {
         json checker_info;
         checker_info["checker_id"] = static_cast<int>(i + 1);
         checker_info["folder"] = "Checker_" + std::to_string(i + 1);
         checker_info["submission_count"] = static_cast<int>(buckets[i].size());
         checker_info["students"] = json::array();
-        
+
         for (const auto& ps : buckets[i]) {
             json student;
             student["student_name"] = ps.submission.student_name;
             student["student_id"] = ps.submission.student_id;
             checker_info["students"].push_back(student);
         }
-        
+
         manifest["checkers"].push_back(checker_info);
         int current = manifest["total_submissions"].get<int>();
         manifest["total_submissions"] = current + static_cast<int>(buckets[i].size());
     }
-    
+
     std::ofstream ofs(output_dir + "/manifest.json");
     ofs << manifest.dump(2);
 }
@@ -361,83 +411,92 @@ void Collator::run(const std::string& input_dir,
                    int num_checkers,
                    const std::string& format,
                    const std::string& test_paper_path) {
-    
+
     DCC_SCOPED_TIMER_CAT("Collator::run", Collator, Info);
-    DCC_INFO(Collator, "Starting collation: input=%s, output=%s, checkers=%d, format=%s, test_paper=%s", 
+    DCC_INFO(Collator, "Starting collation: input=%s, output=%s, checkers=%d, format=%s, test_paper=%s",
              input_dir.c_str(), output_dir.c_str(), num_checkers, format.c_str(), test_paper_path.c_str());
-    
+
     DCC_assert_msg(!input_dir.empty(), "Input directory cannot be empty");
     DCC_assert_msg(!output_dir.empty(), "Output directory cannot be empty");
     DCC_assert_msg(!master_password.empty(), "Master password cannot be empty");
     DCC_assert_msg(num_checkers > 0, "Number of checkers must be positive");
-    
+
     if (!fs::exists(input_dir) || !fs::is_directory(input_dir)) {
         DCC_ERROR(Collator, "Input directory does not exist: %s", input_dir.c_str());
         throw std::runtime_error("Input directory does not exist: " + input_dir);
     }
-    
+
     if (num_checkers <= 0) {
         DCC_ERROR(Collator, "Number of checkers must be positive: %d", num_checkers);
         throw std::runtime_error("Number of checkers must be positive");
     }
-    
+
     // Load test paper questions if path provided
     std::map<std::string, QuestionData> question_map;
     if (!test_paper_path.empty()) {
         question_map = load_test_paper_questions(test_paper_path);
     }
-    
+
     // Create output directory
     fs::create_directories(output_dir);
     DCC_DEBUG(Collator, "Created output directory: %s", output_dir.c_str());
-    
+
     // Load and decrypt all submissions
     auto submissions = load_and_decrypt(input_dir, master_password);
-    
+
     if (submissions.empty()) {
         DCC_ERROR(Collator, "No valid .exam files found or all failed to decrypt");
         throw std::runtime_error("No valid .exam files found or all failed to decrypt");
     }
-    
+
     // Shuffle
     shuffle_submissions(submissions);
-    
+
     // Split into buckets
     auto buckets = split_into_buckets(submissions, num_checkers);
-    
+
     // Export each bucket
     for (size_t i = 0; i < buckets.size(); ++i) {
         std::string checker_dir = output_dir + "/Checker_" + std::to_string(i + 1);
         fs::create_directories(checker_dir);
         DCC_DEBUG(Collator, "Created checker directory: %s", checker_dir.c_str());
-        
-        // Create subdirectory for HTML grading reports
-        std::string html_dir = checker_dir + "/grading";
-        fs::create_directories(html_dir);
-        DCC_DEBUG(Collator, "Created HTML grading directory: %s", html_dir.c_str());
-        
+
         const auto& bucket = buckets[i];
-        
+
+        if (format == "csv" || format == "all") {
+            DCC_DEBUG(Collator, "Exporting CSV for checker %zu", i + 1);
+            export_csv(bucket, checker_dir + "/submissions.csv");
+        }
+
         if (format == "html" || format == "all") {
+            std::string html_dir = checker_dir + "/grading";
+            fs::create_directories(html_dir);
+            DCC_DEBUG(Collator, "Created HTML grading directory: %s",
+                      html_dir.c_str());
+
             DCC_DEBUG(Collator, "Exporting HTML for checker %zu", i + 1);
             export_html_per_student(bucket, html_dir, question_map, i + 1);
-        } else {
-            DCC_ERROR(Collator, "Unsupported export format: %s", format.c_str());
-            throw std::runtime_error("Unsupported export format: " + format + " (only 'html' is supported)");
         }
-        
+
+        if (format != "csv" && format != "html" && format != "all") {
+            DCC_ERROR(Collator, "Unsupported export format: %s", format.c_str());
+            throw std::runtime_error(
+                "Unsupported export format: " + format +
+                " (supported formats: csv, html, all)");
+        }
+
         // Also save raw JSON for each submission (in checker_dir, not html_dir)
         for (size_t j = 0; j < bucket.size(); ++j) {
             std::ofstream ofs(checker_dir + "/submission_" + std::to_string(j + 1) + ".json");
             ofs << bucket[j].raw_json;
         }
     }
-    
+
     // Write manifest
     DCC_DEBUG(Collator, "Writing manifest");
     write_manifest(buckets, output_dir);
-    
-    DCC_INFO(Collator, "Collation complete: %zu submissions distributed to %zu checkers", 
+
+    DCC_INFO(Collator, "Collation complete: %zu submissions distributed to %zu checkers",
              submissions.size(), buckets.size());
 }
 

@@ -165,6 +165,34 @@ private:
     int interval_ms_;
 };
 
+// Custom deleter for Python-managed NetworkMonitor instances.
+// Lifecycle requirement: Callers must explicitly stop active NetworkMonitor
+// instances (via stop() or a `with` context manager) before Python interpreter
+// finalization. Destroying an active monitor during interpreter shutdown is not
+// safe because cleaning up or invoking a Python callback requires the GIL.
+struct NetworkMonitorDeleter {
+    void operator()(NetworkMonitor* monitor) const {
+        if (!monitor) {
+            return;
+        }
+        bool release_gil = false;
+        if (Py_IsInitialized()) {
+#if PY_VERSION_HEX >= 0x030D0000
+            const bool finalizing = Py_IsFinalizing() != 0;
+#else
+            const bool finalizing = _Py_IsFinalizing() != 0;
+#endif
+            release_gil = !finalizing && (PyGILState_Check() != 0);
+        }
+        if (release_gil) {
+            py::gil_scoped_release release;
+            delete monitor;
+        } else {
+            delete monitor;
+        }
+    }
+};
+
 PYBIND11_MODULE(dcc_core, m) {
     m.doc() = "DCC Offline Test-Taking Core Engine";
     
@@ -251,26 +279,33 @@ PYBIND11_MODULE(dcc_core, m) {
         .def_static("parse_from_string", &TestParser::parse_from_string, py::arg("yaml_content"));
     
     // --- NetworkMonitor ---
-    py::class_<NetworkMonitor>(m, "NetworkMonitor")
-        .def(py::init<>())
-        .def("start", &NetworkMonitor::start, py::arg("interval_ms") = 2000, py::arg("callback") = py::none())
-        .def("stop", &NetworkMonitor::stop)
-        .def("is_online", &NetworkMonitor::isOnline)
+    py::class_<NetworkMonitor, std::unique_ptr<NetworkMonitor, NetworkMonitorDeleter>>(
+        m,
+        "NetworkMonitor",
+        "Network connectivity monitor. Stop active monitors before Python interpreter finalization.")
+        .def(py::init([]() {
+            return std::unique_ptr<NetworkMonitor, NetworkMonitorDeleter>(new NetworkMonitor());
+        }))
+        .def("start", &NetworkMonitor::start, py::arg("interval_ms") = 2000, py::arg("callback") = py::none(),
+             py::call_guard<py::gil_scoped_release>())
+        .def("stop", &NetworkMonitor::stop, py::call_guard<py::gil_scoped_release>())
+        .def("is_online", &NetworkMonitor::isOnline, py::call_guard<py::gil_scoped_release>())
         .def("__repr__", &networkmonitor_repr)
         // Context manager support
         .def("__enter__", [](NetworkMonitor& self, int interval_ms = 2000) -> NetworkMonitor& {
             self.start(interval_ms);
             return self;
-        }, py::arg("interval_ms") = 2000)
-        .def("__exit__", [](NetworkMonitor& self, py::object, py::object, py::object) {
+        }, py::arg("interval_ms") = 2000, py::call_guard<py::gil_scoped_release>())
+        .def("__exit__", [](NetworkMonitor& self, const py::object&, const py::object&, const py::object&) {
+            py::gil_scoped_release release;
             self.stop();
         })
         // Alternative: context manager that auto-starts/stops
         .def_static("monitoring", [](int interval_ms = 2000) {
-            auto monitor = std::make_unique<NetworkMonitor>();
+            auto monitor = std::unique_ptr<NetworkMonitor, NetworkMonitorDeleter>(new NetworkMonitor());
             monitor->start(interval_ms);
             return monitor;
-        }, py::arg("interval_ms") = 2000);
+        }, py::arg("interval_ms") = 2000, py::call_guard<py::gil_scoped_release>());
     
     // --- EncryptedBlob ---
     py::class_<EncryptedBlob>(m, "EncryptedBlob")

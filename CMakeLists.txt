@@ -77,16 +77,21 @@ if(DCC_GENERATE_COMPILE_COMMANDS)
 endif()
 
 # ============================================================================
-# Warning Flags
+# Warning Flags (scoped to application and test targets)
 # ============================================================================
 
+set(DCC_WARNING_FLAGS "")
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -Wpedantic")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-unused-parameter -Wno-missing-field-initializers")
-    # Extra warnings for debug builds
-    if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
-        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wconversion -Wsign-conversion -Wshadow")
-    endif()
+    set(DCC_WARNING_FLAGS
+        -Wall
+        -Wextra
+        -Wpedantic
+        -Wno-unused-parameter
+        -Wno-missing-field-initializers
+        "$<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:-Wconversion>"
+        "$<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:-Wsign-conversion>"
+        "$<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:-Wshadow>"
+    )
 endif()
 
 # ============================================================================
@@ -132,9 +137,16 @@ add_library(dcc_core SHARED
 
 target_include_directories(dcc_core PRIVATE
     ${CMAKE_SOURCE_DIR}/src
+)
+
+target_include_directories(dcc_core SYSTEM PRIVATE
     ${EXTERN_DIR}/yaml-cpp/include
     ${EXTERN_DIR}/nlohmann_json/include
 )
+
+if(DCC_WARNING_FLAGS)
+    target_compile_options(dcc_core PRIVATE ${DCC_WARNING_FLAGS})
+endif()
 
 target_link_libraries(dcc_core PRIVATE
     pybind11::module
@@ -145,6 +157,10 @@ target_link_libraries(dcc_core PRIVATE
 
 if(WIN32)
     target_link_libraries(dcc_core PRIVATE iphlpapi ws2_32)
+elseif(APPLE)
+    find_library(APPLE_NETWORK_FRAMEWORK Network REQUIRED)
+    target_link_libraries(dcc_core PRIVATE ${APPLE_NETWORK_FRAMEWORK})
+    set_source_files_properties(src/network.cpp PROPERTIES COMPILE_OPTIONS "-fblocks")
 endif()
 
 # Python module naming
