@@ -96,17 +96,37 @@ def build(root, env, clean):
     run_step("Building", [cmake, "--build", "build"], root, env)
 
 
-def run_app(root, env, debug):
+def ensure_venv(root, env):
     venv = root / "ui" / "venv"
     if IS_WINDOWS:
         python = venv / "Scripts" / "python.exe"
     else:
         python = venv / "bin" / "python"
-    if not python.is_file():
+
+    if python.is_file():
+        return python
+    if venv.exists():
         fail(f"Virtual environment Python not found: {python}")
+
+    run_step("Creating virtual environment",
+             [sys.executable, "-m", "venv", str(venv)], root, env)
+    if not python.is_file():
+        fail(f"Virtual environment Python not found after creation: {python}")
+
+    requirements = root / "ui" / "requirements.txt"
+    if not requirements.is_file():
+        fail(f"Python requirements file not found: {requirements}")
+    run_step("Installing Python dependencies",
+             [str(python), "-m", "pip", "install", "-r", str(requirements)],
+             root, env)
+    return python
+
+
+def run_app(root, env, debug):
     if not (root / "build").is_dir():
         fail("build/ folder not found. Run without --run-only first.")
 
+    python = ensure_venv(root, env)
     app_env = env.copy()
     app_env["PYTHONPATH"] = os.pathsep.join(
         p for p in [str(root / "build"), env.get("PYTHONPATH", "")] if p

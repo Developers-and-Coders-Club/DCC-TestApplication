@@ -117,7 +117,6 @@ bool NetworkMonitor::Impl::check_os_network() {
     // Check if reachable via WiFi or Ethernet (not just localhost)
     bool is_reachable = (flags & kSCNetworkReachabilityFlagsReachable) != 0;
     bool needs_connection = (flags & kSCNetworkReachabilityFlagsConnectionRequired) != 0;
-    bool is_wwan = (flags & kSCNetworkReachabilityFlagsIsWWAN) != 0;
     
     // If reachable and no connection required (already connected), we're online
     return is_reachable && !needs_connection;
