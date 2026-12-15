@@ -1,0 +1,283 @@
+name: Release Build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ github.ref_name }}
+
+jobs:
+  # ========================================================================
+  # WINDOWS BUILD
+  # ========================================================================
+  windows:
+    name: Windows Installer
+    runs-on: windows-latest
+    outputs:
+      installer: ${{ steps.build.outputs.installer }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install NSIS
+        run: choco install nsis --version 3.09
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+
+      - name: Build C++ Core (Release)
+        run: |
+          cmake -B build -S . -GNinja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release
+
+      - name: Build Python Executable
+        working-directory: ui
+        run: |
+          python -m venv .venv
+          .venv\Scripts\activate
+          pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+          pyinstaller ..\dcc.spec --clean
+
+      - name: Build NSIS Installer
+        id: build
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          $outFile = "dcc-exam-setup-${version}-windows-x64.exe"
+          makensis /DPRODUCT_VERSION="${version}" packaging\windows\dcc-exam.nsi
+          echo "installer=${outFile}" >> $env:GITHUB_OUTPUT
+
+      - name: Upload Windows Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dcc-exam-setup-*.exe
+          retention-days: 30
+
+  # ========================================================================
+  # MACOS BUILD
+  # ========================================================================
+  macos:
+    name: macOS DMG
+    runs-on: macos-14
+    outputs:
+      dmg: ${{ steps.build.outputs.dmg }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install create-dmg
+        run: brew install create-dmg
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build C++ Core (Universal Binary)
+        run: |
+          cmake -B build -S . -GNinja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15
+          cmake --build build --config Release
+
+      - name: Build Python App Bundle
+        working-directory: ui
+        run: |
+          python3 -m venv .venv
+          source .venv/bin/activate
+          pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+          pyinstaller ../dcc.spec --clean
+
+      - name: Code Sign & Notarize
+        if: env.DEVELOPER_ID != ''
+        env:
+          DEVELOPER_ID: ${{ secrets.DEVELOPER_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+        run: |
+          codesign --deep --force --verify --verbose \
+            --sign "$DEVELOPER_ID" \
+            --options runtime \
+            --entitlements packaging/macos/entitlements.plist \
+            "ui/dist/DCC Exam.app"
+          
+          ditto -c -k --keepParent "ui/dist/DCC Exam.app" dcc-exam.zip
+          xcrun notarytool submit dcc-exam.zip \
+            --apple-id "$APPLE_ID" \
+            --team-id "$TEAM_ID" \
+            --password "$APPLE_ID_PASSWORD" \
+            --wait
+          xcrun stapler staple "ui/dist/DCC Exam.app"
+          rm dcc-exam.zip
+
+      - name: Create DMG
+        id: build
+        run: |
+          version="${{ github.ref_name }}"
+          version="${version#v}"
+          dmg="DCC Exam-${version}-macos-universal.dmg"
+          create-dmg \
+            --volname "DCC Exam Installer" \
+            --volicon packaging/macos/icon.icns \
+            --window-pos 200 120 \
+            --window-size 800 450 \
+            --icon-size 128 \
+            --icon "DCC Exam.app" 200 200 \
+            --hide-extension "DCC Exam.app" \
+            --app-drop-link 600 200 \
+            "$dmg" \
+            ui/dist/
+          echo "dmg=$dmg" >> $GITHUB_OUTPUT
+
+      - name: Upload macOS DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: "*.dmg"
+          retention-days: 30
+
+  # ========================================================================
+  # LINUX BUILD
+  # ========================================================================
+  linux:
+    name: Linux Packages (AppImage + DEB)
+    runs-on: ubuntu-22.04
+    outputs:
+      appimage: ${{ steps.appimage.outputs.file }}
+      deb: ${{ steps.deb.outputs.file }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y \
+            cmake ninja-build g++ libssl-dev \
+            qt6-base-dev qt6-tools-dev \
+            python3.12 python3.12-venv \
+            dpkg-dev rpm file \
+            wget
+
+      - name: Build C++ Core (Release)
+        run: |
+          cmake -B build -S . -GNinja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release -j$(nproc)
+
+      - name: Build Python Executable
+        working-directory: ui
+        run: |
+          python3 -m venv .venv
+          source .venv/bin/activate
+          pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+          pyinstaller ../dcc.spec --clean
+
+      - name: Build AppImage
+        id: appimage
+        run: |
+          chmod +x packaging/linux/build-appimage.sh
+          ./packaging/linux/build-appimage.sh "${{ github.ref_name }}"
+          file=$(ls dcc-exam-*-linux-x86_64.AppImage)
+          echo "file=$file" >> $GITHUB_OUTPUT
+
+      - name: Build DEB Package
+        id: deb
+        run: |
+          chmod +x packaging/linux/deb/build-deb.sh
+          ./packaging/linux/deb/build-deb.sh "${{ github.ref_name }}"
+          file=$(ls dcc-exam_*_amd64.deb)
+          echo "file=$file" >> $GITHUB_OUTPUT
+
+      - name: Upload Linux Packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            dcc-exam-*.AppImage
+            dcc-exam_*.deb
+          retention-days: 30
+
+  # ========================================================================
+  # CREATE GITHUB RELEASE
+  # ========================================================================
+  release:
+    name: Create Release
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows Installer
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: artifacts/windows
+
+      - name: Download macOS DMG
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-dmg
+          path: artifacts/macos
+
+      - name: Download Linux Packages
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: artifacts/linux
+
+      - name: List artifacts
+        run: |
+          echo "=== Windows ==="
+          ls -la artifacts/windows/
+          echo "=== macOS ==="
+          ls -la artifacts/macos/
+          echo "=== Linux ==="
+          ls -la artifacts/linux/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: DCC Exam ${{ github.ref_name }}
+          body: |
+            ## DCC Exam ${{ github.ref_name }}
+            
+            ### Platform Installers
+            - **Windows**: `dcc-exam-setup-*.exe` (NSIS installer)
+            - **macOS**: `DCC Exam-*.dmg` (Drag-and-drop installer)
+            - **Linux**: `dcc-exam-*.AppImage` (Universal), `dcc-exam_*.deb` (Debian/Ubuntu)
+            
+            ### Installation
+            - **Windows**: Run the `.exe` installer
+            - **macOS**: Open `.dmg`, drag `DCC Exam.app` to Applications
+            - **Linux**: 
+              - AppImage: `chmod +x *.AppImage && ./*.AppImage`
+              - DEB: `sudo dpkg -i *.deb`
+            
+            All installers are **completely self-contained** - no Python, C++ compiler, or system dependencies required.
+          files: |
+            artifacts/windows/dcc-exam-setup-*.exe
+            artifacts/macos/*.dmg
+            artifacts/linux/dcc-exam-*.AppImage
+            artifacts/linux/dcc-exam_*.deb
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

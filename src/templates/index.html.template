@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Checker {{CHECKER_NUM}} - Submissions Index</title>
+    <style>
+        {{INDEX_STYLES}}
+    </style>
+</head>
+<body>
+    <h1>Checker {{CHECKER_NUM}} - Submissions ({{TOTAL_SUBMISSIONS}})</h1>
+    <div class="summary">
+        <strong>Total Submissions:</strong> {{TOTAL_SUBMISSIONS}}<br>
+        <strong>Test Paper:</strong> {{TEST_PAPER_STATUS}}
+    </div>
+    <table>
+        <tr><th>#</th><th>Student Name</th><th>Student ID</th><th>Exam Title</th><th>Submitted At</th><th>Action</th></tr>
+        {{ROWS_HTML}}
+    </table>
+</body>
+</html>

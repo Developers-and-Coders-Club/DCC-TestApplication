@@ -1,0 +1,342 @@
+/* ============================================================================
+   DCC Exam - HTML Grading Report Styles
+   ============================================================================ */
+
+/* ---- Index Page Styles ---- */
+.index-body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    margin: 20px;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
+    background: #f8fafc;
+}
+
+.index-body h1 {
+    color: #111827;
+    margin-bottom: 16px;
+}
+
+.index-summary {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 24px;
+}
+
+.index-summary strong {
+    color: #0369a1;
+}
+
+.index-table {
+    border-collapse: collapse;
+    width: 100%;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.index-table th,
+.index-table td {
+    border: 1px solid #e5e7eb;
+    padding: 12px 16px;
+    text-align: left;
+}
+
+.index-table th {
+    background-color: #3b82f6;
+    color: white;
+    font-weight: 600;
+}
+
+.index-table tr:nth-child(even) {
+    background-color: #f9fafb;
+}
+
+.index-table tr:hover {
+    background-color: #f3f4f6;
+}
+
+.index-table a {
+    color: #3b82f6;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.index-table a:hover {
+    text-decoration: underline;
+}
+
+/* ---- Submission Page Styles ---- */
+.submission-body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: #f8fafc;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.header {
+    background: white;
+    padding: 24px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.student-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.info-label {
+    font-size: 12px;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.info-value {
+    font-size: 16px;
+    font-weight: 500;
+    color: #111827;
+}
+
+.section {
+    margin-bottom: 32px;
+}
+
+.section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #111827;
+    border-bottom: 2px solid #3b82f6;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+}
+
+.question {
+    background: white;
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.question.auto-graded {
+    border-left: 4px solid #22c55e;
+}
+
+.question.manual-graded {
+    border-left: 4px solid #f97316;
+}
+
+.question-header {
+    font-weight: 600;
+    font-size: 15px;
+    color: #111827;
+    margin-bottom: 12px;
+}
+
+.prompt {
+    color: #374151;
+    line-height: 1.7;
+    margin-bottom: 16px;
+}
+
+.answer-box {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.answer-label {
+    font-size: 12px;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+}
+
+.answer-text {
+    color: #111827;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+.correct-box {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.correct-label {
+    font-size: 12px;
+    color: #166534;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+}
+
+.correct-text {
+    color: #166534;
+}
+
+.answer-key-box {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.answer-key-label {
+    font-size: 12px;
+    color: #92400e;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+}
+
+.answer-key-text {
+    color: #92400e;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+.score-box {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 16px;
+}
+
+.score-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.score-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #1e40af;
+}
+
+.score-input {
+    width: 90px;
+    padding: 10px 12px;
+    font-size: 16px;
+    border: 2px solid #d1d5db;
+    border-radius: 6px;
+    text-align: center;
+}
+
+.score-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+}
+
+.score-max {
+    font-size: 14px;
+    color: #6b7280;
+}
+
+.auto-badge {
+    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 8px;
+}
+
+.manual-badge {
+    display: inline-block;
+    background: #fed7aa;
+    color: #9a3412;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 8px;
+}
+
+.total-box {
+    background: #111827;
+    color: white;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 24px;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.total-label {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.total-score-display {
+    font-size: 28px;
+    font-weight: 700;
+    color: #3b82f6;
+}
+
+.total-max {
+    font-size: 18px;
+    color: #9ca3af;
+}
+
+.footer-note {
+    margin-top: 24px;
+    padding: 16px;
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    color: #92400e;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+@media print {
+    .score-input {
+        border: none;
+        background: transparent;
+    }
+    .footer-note {
+        display: none;
+    }
+    .submission-body {
+        background: white;
+        padding: 0;
+    }
+    .header, .question, .score-box, .total-box {
+        box-shadow: none;
+        border: 1px solid #e5e7eb;
+    }
+}

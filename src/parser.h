@@ -42,6 +42,7 @@ public:
 class TestParser {
 public:
     static TestPaper parse(const std::string& yaml_path);
+    static TestPaper parse_from_string(const std::string& yaml_content);
 
 private:
     static void validate_required(const YAML::Node& node, const std::string& key, const std::string& context);

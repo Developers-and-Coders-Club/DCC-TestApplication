@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Submission - {{STUDENT_NAME}} ({{STUDENT_ID}})</title>
+    <style>
+        {{SUBMISSION_STYLES}}
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="student-info">
+            <div class="info-item"><span class="info-label">Student</span><span class="info-value">{{STUDENT_NAME}}</span></div>
+            <div class="info-item"><span class="info-label">ID</span><span class="info-value">{{STUDENT_ID}}</span></div>
+            <div class="info-item"><span class="info-label">Exam</span><span class="info-value">{{EXAM_TITLE}}</span></div>
+            <div class="info-item"><span class="info-label">Submitted</span><span class="info-value">{{SUBMITTED_AT}}</span></div>
+        </div>
+    </div>
+    {{QUESTIONS_HTML}}
+    <div class="total-box">
+        <div class="total-row">
+            <span class="total-label">Total Score</span>
+            <div><span class="total-score-display" id="total-score">{{TOTAL_SCORE}}</span><span class="total-max"> / {{TOTAL_MAX}}</span></div>
+        </div>
+    </div>
+    <div class="footer-note">
+        <strong>Note:</strong> Scores are saved in the browser only. To persist grades, implement a backend or copy scores manually. Auto-graded questions (MCQ, Fill-in-the-blank) are pre-filled based on the answer key. Short answer questions require manual grading.
+    </div>
+    <script>
+        document.querySelectorAll('.score-input').forEach(input => {
+            input.addEventListener('input', () => {
+                let total = 0;
+                let maxTotal = 0;
+                document.querySelectorAll('.score-input').forEach(i => {
+                    total += parseInt(i.value) || 0;
+                    maxTotal += parseInt(i.dataset.max) || 0;
+                });
+                document.getElementById('total-score').textContent = total;
+            });
+        });
+    </script>
+</body>
+</html>

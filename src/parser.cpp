@@ -326,4 +326,111 @@ TestPaper TestParser::parse(const std::string& yaml_path) {
     return paper;
 }
 
+// --- Parse from String (In-Memory) ---
+
+TestPaper TestParser::parse_from_string(const std::string& yaml_content) {
+    DCC_SCOPED_TIMER("TestParser::parse_from_string");
+    DCC_INFO(Parser, "Parsing YAML from string (%zu bytes)", yaml_content.size());
+    
+    DCC_assert_msg(!yaml_content.empty(), "YAML content cannot be empty");
+    
+    // Parse from string
+    YAML::Node root;
+    try {
+        root = YAML::Load(yaml_content);
+        DCC_DEBUG(Parser, "YAML string parsed successfully");
+    } catch (const YAML::ParserException& e) {
+        DCC_ERROR(Parser, "YAML syntax error: %s", e.what());
+        throw ParseError("YAML syntax error: " + std::string(e.what()));
+    }
+    
+    DCC_assert_msg(root, "YAML content is empty or contains only comments");
+    DCC_assert_msg(root.IsMap(), "Root must be a YAML map");
+    
+    if (!root) {
+        DCC_ERROR(Parser, "YAML content is empty or contains only comments");
+        throw ParseError("YAML content is empty or contains only comments");
+    }
+    if (!root.IsMap()) {
+        DCC_ERROR(Parser, "Root must be a YAML map");
+        throw ParseError("Root must be a YAML map");
+    }
+    
+    TestPaper paper;
+    
+    // Required fields
+    validate_required(root, "title", "root");
+    paper.title = as_string(root, "title", "root");
+    DCC_assert_msg(!paper.title.empty(), "Title cannot be empty");
+    DCC_DEBUG(Parser, "Test title: %s", paper.title.c_str());
+    
+    if (paper.title.empty()) {
+        throw ParseError("root: 'title' cannot be empty");
+    }
+    
+    // Optional fields
+    paper.description = as_string(root, "description", "root");
+    paper.duration_minutes = as_int(root, "duration_minutes", "root", 0);
+    DCC_DEBUG(Parser, "Duration: %d minutes", paper.duration_minutes);
+    DCC_assert_msg(paper.duration_minutes >= 0, "Duration cannot be negative");
+    
+    if (paper.duration_minutes < 0) {
+        throw ParseError("root: 'duration_minutes' cannot be negative");
+    }
+
+    // Optional available_from - strict local datetime format: YYYY-MM-DDTHH:MM:SS
+    paper.available_from = as_string(root, "available_from", "root");
+    if (!paper.available_from.empty()) {
+        if (!validate_available_from(paper.available_from)) {
+            throw ParseError("root: 'available_from' must be a valid local date/time in YYYY-MM-DDTHH:MM:SS format");
+        }
+        DCC_DEBUG(Parser, "Available from: %s", paper.available_from.c_str());
+    }
+    
+    // Sections
+    validate_required(root, "sections", "root");
+    DCC_assert_msg(root["sections"].IsSequence(), "Sections must be a sequence");
+    DCC_assert_msg(root["sections"].size() > 0, "Test must have at least one section");
+    
+    if (!root["sections"].IsSequence()) {
+        throw ParseError("root: 'sections' must be a sequence");
+    }
+    if (root["sections"].size() == 0) {
+        throw ParseError("root: test must have at least one section");
+    }
+    
+    std::vector<std::string> seen_section_names;
+    for (size_t i = 0; i < root["sections"].size(); ++i) {
+        const auto& sec_node = root["sections"][i];
+        std::string sec_context = "root:section[" + std::to_string(i) + "]";
+        DCC_DEBUG(Parser, "Parsing section %zu: %s", i, sec_context.c_str());
+        Section section = parse_section(sec_node, sec_context);
+        
+        // Check for duplicate section names
+        DCC_assert_msg(std::find(seen_section_names.begin(), seen_section_names.end(), section.name) == seen_section_names.end(),
+                       "Duplicate section name");
+        
+        if (std::find(seen_section_names.begin(), seen_section_names.end(), section.name) != seen_section_names.end()) {
+            throw ParseError("root: duplicate section name '" + section.name + "'");
+        }
+        seen_section_names.push_back(section.name);
+        
+        paper.sections.push_back(std::move(section));
+    }
+    
+    // Validate total question count > 0
+    size_t total_questions = 0;
+    for (const auto& sec : paper.sections) {
+        total_questions += sec.questions.size();
+    }
+    DCC_INFO(Parser, "Parsed test: %zu sections, %zu total questions", paper.sections.size(), total_questions);
+    DCC_assert_msg(total_questions > 0, "Test must have at least one question total");
+    
+    if (total_questions == 0) {
+        throw ParseError("root: test must have at least one question total");
+    }
+    
+    return paper;
+}
+
 } // namespace dcc

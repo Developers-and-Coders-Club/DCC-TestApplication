@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <functional>
 #include <fstream>
+#include "parser.h"
 
 namespace dcc {
 
@@ -43,6 +44,9 @@ public:
     // File encryption/decryption for large payloads (streaming)
     static void encryptFile(const std::string& input_path, const std::string& output_path, const std::string& password);
     static void decryptFile(const std::string& input_path, const std::string& output_path, const std::string& password);
+
+    // In-memory decrypt and parse (for encrypted question papers)
+    static TestPaper decrypt_and_parse(const std::string& enc_path, const std::string& password);
 
     // Test vectors for PBKDF2 validation
     struct TestVector {

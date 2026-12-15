@@ -81,6 +81,7 @@ class ExamProgressBar(QWidget):
         
         # Question navigator
         nav_label = QLabel("Questions:")
+        nav_label.setStyleSheet("font-size: 14px; font-weight: 600;")
         nav_label.setProperty("muted", True)
         layout.addWidget(nav_label)
         
@@ -126,6 +127,7 @@ class ExamProgressBar(QWidget):
         for i in range(self._total_questions):
             btn = QPushButton(str(i + 1))
             btn.setFixedSize(36, 36)
+            btn.setStyleSheet("padding: 0px; font-size: 15px; font-weight: 600;")
             btn.setCheckable(True)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(lambda checked, idx=i: self.question_selected.emit(idx))

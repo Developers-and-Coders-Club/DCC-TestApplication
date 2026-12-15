@@ -385,6 +385,7 @@ bool MonitorCore::check_os_network() const {
     }
     return mac_state->online.load(std::memory_order_acquire);
 }
+}
 
 #else
 
