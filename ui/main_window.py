@@ -345,12 +345,16 @@ class MainWindow(QMainWindow):
             self._proceed_to_student_mode()
             return
         
-        if not DCC_CORE_AVAILABLE or not self._network_monitor_available:
+        if (
+         not DCC_CORE_AVAILABLE
+         or not self._network_monitor_available
+         or self._network_indicator is None
+        ):
             self._show_network_unavailable_error()
             return
         
         # Check current network status
-        if self._network_indicator and self._network_indicator.is_online():
+        if self._network_indicator.is_online():
             self._show_network_block_dialog()
         else:
             # Network is offline, proceed to student mode
@@ -358,7 +362,11 @@ class MainWindow(QMainWindow):
     
     def _show_network_block_dialog(self) -> None:
         """Show blocking dialog when network is active at startup."""
-        dialog = QDialog(self)
+        class NetworkBlockDialog(QDialog):
+            def reject(self) -> None:
+                pass
+
+        dialog = NetworkBlockDialog(self)
         dialog.setWindowTitle("Network Active - Exam Blocked")
         dialog.setModal(True)
         dialog.setMinimumWidth(450)
