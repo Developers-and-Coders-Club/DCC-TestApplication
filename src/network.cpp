@@ -192,6 +192,7 @@ void NetworkMonitor::start(int interval_ms, Callback cb) {
     DCC_INFO(Network, "Starting network monitor (interval=%dms)", interval_ms);
     pimpl_->interval_ms = interval_ms;
     pimpl_->callback = std::move(cb);
+    pimpl_->last_state.store(Impl::check_os_network());
     pimpl_->running = true;
     pimpl_->worker = std::thread(&Impl::poll_loop, pimpl_.get());
 }
